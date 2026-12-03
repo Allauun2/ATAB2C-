@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/configs/sp.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
+import '../../auth/view/guest_account_prompt.dart';
 import '../controller/flight_search_service.dart';
 import '../model/booking_trip.dart';
 import '../model/flight_quote_model.dart';
@@ -162,10 +163,13 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
     return list;
   }
 
-  void _select(QuotedFlight q) {
-    Get.to(() => PassengerDetailsScreen(
-          trip: BookingTrip(selections: [q], party: widget.party),
-        ));
+  /// FR-REG-001. A guest is offered an account once the flight is picked,
+  /// and the flight is kept whatever they choose.
+  Future<void> _select(QuotedFlight q) async {
+    final trip = BookingTrip(selections: [q], party: widget.party);
+    await showGuestAccountPrompt(context);
+    if (!mounted) return;
+    Get.to(() => PassengerDetailsScreen(trip: trip));
   }
 
   // --------------------------------------------------------------- format
