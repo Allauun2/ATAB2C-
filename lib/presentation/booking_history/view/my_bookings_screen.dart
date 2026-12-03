@@ -2,6 +2,8 @@
 
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:travel_app/app/configs/sp.dart';
+import 'package:travel_app/app/utils/custom_widgets/sp_widgets.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -77,7 +79,23 @@ class _BookingScreenState extends State<BookingScreen> {
     HeightWidth(context);
     return Scaffold(
       backgroundColor: AppColors.appColorAccent,
-      body: dataController.myLoggedIn.value
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
+              child: Row(
+                children: [
+                  Text('nav.myTrips'.tr, style: Sp.h1),
+                  const Spacer(),
+                  SpSupportButton(message: 'support.whatsappIntro'.tr),
+                ],
+              ),
+            ),
+            Expanded(
+              child: dataController.myLoggedIn.value
           ? Column(
               children: [
                 Padding(
@@ -128,6 +146,10 @@ class _BookingScreenState extends State<BookingScreen> {
               ],
             )
           : const GuestTripsView(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

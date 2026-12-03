@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../configs/app_links.dart';
@@ -165,14 +166,60 @@ class SpLogo extends StatelessWidget {
       Image.asset('assets/1000.png', height: height);
 }
 
-/// Customer support, in Somali and English, over WhatsApp (FR-SUP-002).
+/// Customer support, in Somali and English (FR-SUP-002).
 class SpSupport {
-  static Future<void> open({String? message}) async {
+  static Future<void> whatsapp({String? message}) async {
     final text = message == null ? '' : '?text=${Uri.encodeComponent(message)}';
-    final url = Uri.parse('${AppLinks.whatsapp}$text');
-    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-      await launchUrl(Uri.parse('tel:${AppLinks.supportPhoneDial}'));
-    }
+    await launchUrl(Uri.parse('${AppLinks.whatsapp}$text'),
+        mode: LaunchMode.externalApplication);
+  }
+
+  static Future<void> call() async =>
+      launchUrl(Uri.parse('tel:${AppLinks.supportPhoneDial}'));
+
+  /// The support sheet: chat, or call the help line.
+  static void sheet(BuildContext context, {String? message}) {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Sp.rXl)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('support.title'.tr, style: Sp.h1),
+            const SizedBox(height: 8),
+            Text('support.body'.tr, style: Sp.body),
+            const SizedBox(height: 18),
+            SpButton(
+              label: 'support.chat'.tr,
+              icon: FontAwesomeIcons.whatsapp,
+              style: SpButtonStyle.green,
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                whatsapp(message: message);
+              },
+            ),
+            const SizedBox(height: 10),
+            SpButton(
+              label: 'support.call'.tr,
+              icon: Icons.call_outlined,
+              style: SpButtonStyle.outline,
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                call();
+              },
+            ),
+            const SizedBox(height: 12),
+            Center(child: Text(AppLinks.supportPhone, style: Sp.small)),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -192,7 +239,7 @@ class SpSupportButton extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(size * 0.3),
-          onTap: () => SpSupport.open(message: message),
+          onTap: () => SpSupport.sheet(context, message: message),
           child: SizedBox(
             width: size,
             height: size,
@@ -291,4 +338,49 @@ class _ArcPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Screen header of the prototype: a round back button, the title and an
+/// optional second line, on the page ground (no app bar).
+class SpHeader extends StatelessWidget {
+  const SpHeader({required this.title, this.subtitle, this.trailing, this.onBack, super.key});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+        child: Row(
+          children: [
+            Material(
+              color: Sp.surface,
+              shape: const CircleBorder(side: BorderSide(color: Sp.line)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onBack ?? () => Get.back(),
+                child: const SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Icon(Icons.chevron_left_rounded, color: Sp.ink),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Sp.h1, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (subtitle != null)
+                    Text(subtitle!, style: Sp.small, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing!,
+          ],
+        ),
+      );
 }
