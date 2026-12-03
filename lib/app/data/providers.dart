@@ -1,5 +1,26 @@
 class GetProviders {
   static int clientId = 2;
+
+  /// FR-HOM-005. Where SafarPlus customers fly from Mogadishu, in the order
+  /// the home screen shows them. Lowest fares are not shown yet: that needs a
+  /// cheapest-fare feed from the API.
+  static const List<Map<String, String>> popularDestinations = [
+    {'code': 'HGA', 'city': 'Hargeisa'},
+    {'code': 'GGR', 'city': 'Garowe'},
+    {'code': 'NBO', 'city': 'Nairobi'},
+    {'code': 'DXB', 'city': 'Dubai'},
+    {'code': 'ADD', 'city': 'Addis Ababa'},
+  ];
+
+  /// FR-HOM-006. The airlines whose fares SafarPlus returns today, taken from
+  /// live searches across the providers below. The final list for the store
+  /// is a business decision (FRD, Items Requiring Confirmation, no. 1).
+  static const List<String> airlinesOnSafarPlus = [
+    'Star Airline',
+    'Maandeeq Air',
+    'BlueSky Airlines',
+    'Rayaan Air',
+  ];
   static List<Map<String, dynamic>> popularCities = [
     {'name': 'Mogadishu', 'code': 'MGQ'},
     {'name': 'Hargeisa', 'code': 'HGA'},
