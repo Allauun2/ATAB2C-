@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Native launch screen: SafarPlus navy with the white logo, matching the
+<!-- Native launch screen: the SafarPlus logo on the light brand ground, matching the
      Flutter splash so there is no white flash on start-up. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_navy" />
+    <item android:drawable="@color/splash_ground" />
     <item>
         <bitmap
             android:gravity="center"

@@ -7,10 +7,17 @@ class SafarPlusStrings {
     'splash.tagline': 'Flights · Travel · More',
     'update.body':
         'A new version of SafarPlus is available. Please update it to keep searching and booking flights.',
-    'onboard.searchBody': "Compare fares from Somalia's airlines in one search.",
-    'onboard.payTitle': 'Pay online',
-    'onboard.payBody':
-        'Pay securely in the app — your e-ticket is issued straight away.',
+    // welcome (FR-OPN)
+    'welcome.headline': 'Every airline, one simple booking.',
+    'welcome.body':
+        'Compare fares, pay online with mobile money or card, and get your e-ticket in a minute.',
+    'welcome.compare': 'Compare airlines',
+    'welcome.payOnline': 'Pay online',
+    'welcome.eticket': 'Instant e-ticket',
+    'welcome.getStarted': 'Get started',
+    'welcome.alreadyBooked': 'Already booked?',
+    'welcome.manageBooking': 'Manage my booking',
+    'support.whatsappIntro': 'Hello SafarPlus, I need some help.',
 
     // sign in
     'auth.signInSubtitle': 'Sign in to book your flights',
@@ -110,11 +117,16 @@ class SafarPlusStrings {
     'splash.tagline': 'Duulimaadyo · Safar · Iyo wax kale',
     'update.body':
         'Nooc cusub oo SafarPlus ah ayaa diyaar ah. Fadlan cusboonaysii si aad u sii raadiso oo u buukiso duulimaadyada.',
-    'onboard.searchBody':
-        'Isbarbardhig qiimaha shirkadaha diyaaradaha Soomaaliya hal raadin.',
-    'onboard.payTitle': 'Ku bixi online',
-    'onboard.payBody':
-        'Si ammaan ah ugu bixi app-ka — e-tikidhkaaga isla markiiba waa la soo saarayaa.',
+    'welcome.headline': 'Shirkad kasta oo diyaaradeed, hal ballan oo fudud.',
+    'welcome.body':
+        'Isbarbardhig qiimayaasha, ku bixi online lacag-mobile ama kaar, oo hel e-tikidhkaaga hal daqiiqo gudaheed.',
+    'welcome.compare': 'Isbarbardhig shirkadaha',
+    'welcome.payOnline': 'Ku bixi online',
+    'welcome.eticket': 'E-tikidh degdeg ah',
+    'welcome.getStarted': 'Bilow',
+    'welcome.alreadyBooked': 'Horay ma u ballansatay?',
+    'welcome.manageBooking': 'Maamul ballantayda',
+    'support.whatsappIntro': 'Salaan SafarPlus, waxaan u baahanahay caawimaad.',
 
     'auth.signInSubtitle': 'Soo gal si aad u buukiso duulimaadyadaada',
     'auth.agencySubtitle': 'Gal akoonkaaga SafarPlus',

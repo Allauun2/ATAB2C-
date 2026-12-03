@@ -1,0 +1,294 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../configs/app_links.dart';
+import '../../configs/sp.dart';
+
+/// Shared pieces of the SafarPlus prototype: a white card, the three button
+/// shapes, the logo lockup and the customer-support button. Screens are built
+/// from these so they stay in step with each other.
+
+/// White panel with the prototype's corner radius and soft shadow.
+class SpCard extends StatelessWidget {
+  const SpCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.margin,
+    this.radius = Sp.rLg,
+    this.onTap,
+    super.key,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
+  final double radius;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Sp.surface,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: Sp.card,
+      ),
+      child: child,
+    );
+    return Padding(
+      padding: margin ?? EdgeInsets.zero,
+      child: onTap == null
+          ? body
+          : InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(radius),
+              child: body,
+            ),
+    );
+  }
+}
+
+enum SpButtonStyle { blue, navy, outline, green }
+
+/// Full-width action button. Height and radius follow the prototype.
+class SpButton extends StatelessWidget {
+  const SpButton({
+    required this.label,
+    required this.onPressed,
+    this.style = SpButtonStyle.blue,
+    this.icon,
+    this.busy = false,
+    this.height = 54,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final SpButtonStyle style;
+  final IconData? icon;
+  final bool busy;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final outline = style == SpButtonStyle.outline;
+    final bg = switch (style) {
+      SpButtonStyle.blue => Sp.blue,
+      SpButtonStyle.navy => Sp.ink,
+      SpButtonStyle.green => Sp.green,
+      SpButtonStyle.outline => Sp.surface,
+    };
+    final fg = outline ? Sp.ink : Colors.white;
+    final disabled = onPressed == null || busy;
+
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: disabled ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bg,
+          foregroundColor: fg,
+          disabledBackgroundColor: outline ? Sp.surface : bg.withOpacity(0.45),
+          disabledForegroundColor: fg.withOpacity(0.8),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Sp.rMd),
+            side: outline
+                ? const BorderSide(color: Sp.line, width: 1.4)
+                : BorderSide.none,
+          ),
+        ),
+        child: busy
+            ? SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: fg),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 19, color: fg),
+                    const SizedBox(width: 9),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 15.5, fontWeight: FontWeight.w700, color: fg),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Rounded tile holding an icon — used for quick actions and list rows.
+class SpIconTile extends StatelessWidget {
+  const SpIconTile(this.icon,
+      {this.size = 40, this.color = Sp.blue, this.background = Sp.blueTint, super.key});
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(size * 0.3),
+        ),
+        child: Icon(icon, size: size * 0.5, color: color),
+      );
+}
+
+/// The SafarPlus lockup (mark, wordmark and tagline) as supplied by the brand.
+class SpLogo extends StatelessWidget {
+  const SpLogo({this.height = 30, super.key});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) =>
+      Image.asset('assets/1000.png', height: height);
+}
+
+/// Customer support, in Somali and English, over WhatsApp (FR-SUP-002).
+class SpSupport {
+  static Future<void> open({String? message}) async {
+    final text = message == null ? '' : '?text=${Uri.encodeComponent(message)}';
+    final url = Uri.parse('${AppLinks.whatsapp}$text');
+    if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
+      await launchUrl(Uri.parse('tel:${AppLinks.supportPhoneDial}'));
+    }
+  }
+}
+
+/// Round WhatsApp button shown in the top bar of the main screens.
+class SpSupportButton extends StatelessWidget {
+  const SpSupportButton({this.message, this.size = 40, super.key});
+
+  final String? message;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Sp.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(size * 0.3),
+          side: const BorderSide(color: Sp.line),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(size * 0.3),
+          onTap: () => SpSupport.open(message: message),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: const Icon(FontAwesomeIcons.whatsapp, size: 19, color: Sp.green),
+          ),
+        ),
+      );
+}
+
+/// The dotted flight path from the welcome screen: two faint horizon arcs, a
+/// dotted route and a plane most of the way along it.
+class SpFlightArc extends StatelessWidget {
+  const SpFlightArc({super.key});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: _ArcPainter(),
+        child: const SizedBox.expand(),
+      );
+}
+
+class _ArcPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final faint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Sp.ink.withOpacity(0.08);
+
+    for (final drop in [0.62, 0.78]) {
+      final path = Path()
+        ..moveTo(-w * 0.1, h * (drop + 0.25))
+        ..quadraticBezierTo(w * 0.5, h * (drop - 0.22), w * 1.1, h * (drop + 0.25));
+      canvas.drawPath(path, faint);
+    }
+
+    // Dotted route: sampled along the curve so the dots stay evenly spaced.
+    final route = Path()
+      ..moveTo(-w * 0.05, h * 0.78)
+      ..quadraticBezierTo(w * 0.52, h * 0.02, w * 1.05, h * 0.52);
+    final metric = route.computeMetrics().first;
+    final dot = Paint()..color = Sp.blue.withOpacity(0.55);
+    for (double d = 0; d < metric.length; d += 11) {
+      final p = metric.getTangentForOffset(d)!.position;
+      canvas.drawCircle(p, 1.7, dot);
+    }
+
+    // Origin: a cyan ring on the left of the route.
+    final start = metric.getTangentForOffset(metric.length * 0.12)!.position;
+    canvas.drawCircle(start, 7, Paint()..color = Sp.cyan.withOpacity(0.18));
+    canvas.drawCircle(start, 4.5, Paint()..color = Sp.cyan);
+    canvas.drawCircle(
+        start,
+        7,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = Sp.cyan);
+
+    // Destination dot near the end.
+    final end = metric.getTangentForOffset(metric.length * 0.88)!.position;
+    canvas.drawCircle(end, 4, Paint()..color = Sp.ink);
+
+    // Plane, nose along the route, a little past the top of the arc.
+    final at = metric.getTangentForOffset(metric.length * 0.56)!;
+    canvas.save();
+    canvas.translate(at.position.dx, at.position.dy - 11);
+    canvas.rotate(math.atan2(at.vector.dy, at.vector.dx));
+    _plane(canvas, 26, Sp.ink);
+    canvas.restore();
+  }
+
+  /// A simple top-down airliner, nose pointing right, drawn around (0,0).
+  void _plane(Canvas canvas, double s, Color color) {
+    final p = Path()
+      ..moveTo(s * 0.52, 0) // nose
+      ..lineTo(s * 0.10, s * 0.10)
+      ..lineTo(s * -0.18, s * 0.42) // right wing tip
+      ..lineTo(s * -0.30, s * 0.40)
+      ..lineTo(s * -0.18, s * 0.08)
+      ..lineTo(s * -0.40, s * 0.10)
+      ..lineTo(s * -0.50, s * 0.22) // tail plane
+      ..lineTo(s * -0.54, s * 0.20)
+      ..lineTo(s * -0.50, 0)
+      ..lineTo(s * -0.54, s * -0.20)
+      ..lineTo(s * -0.50, s * -0.22)
+      ..lineTo(s * -0.40, s * -0.10)
+      ..lineTo(s * -0.18, s * -0.08)
+      ..lineTo(s * -0.30, s * -0.40)
+      ..lineTo(s * -0.18, s * -0.42)
+      ..lineTo(s * 0.10, s * -0.10)
+      ..close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}

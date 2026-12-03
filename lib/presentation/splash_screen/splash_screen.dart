@@ -3,10 +3,9 @@ import "dart:async";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:shared_preferences/shared_preferences.dart";
-import "package:travel_app/app/configs/app_colors.dart";
-import "package:travel_app/app/utils/custom_widgets/common_text.dart";
+import "package:travel_app/app/configs/sp.dart";
 import "package:travel_app/presentation/auth/view/login_screen.dart";
-import "package:travel_app/presentation/splash_screen/onboard_screen.dart";
+import "package:travel_app/presentation/splash_screen/welcome_screen.dart";
 
 import "../../app/data/data_controller.dart";
 import "../../app/utils/app_update.dart";
@@ -44,7 +43,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     Widget next;
     if (!onboarded) {
-      next = const OnBoardingScreen();
+      next = const WelcomeScreen();
     } else if (await AuthSession.tryRestore()) {
       await dataController.loadMyData();
       SessionValidator.start();
@@ -64,38 +63,30 @@ class _SplashScreenState extends State<SplashScreen> {
     Get.off(() => next, transition: Transition.fadeIn);
   }
 
-  // Logo size and position match the native launch screens (android
-  // launch_background.xml, iOS LaunchScreen.storyboard): centred, 200 wide on
-  // flat navy, so the hand-off from the OS splash doesn't jump.
+  // FR-OPN-001. Logo size and ground match the native launch screens (android
+  // launch_background.xml, iOS LaunchScreen.storyboard): centred on the light
+  // SafarPlus ground, so the hand-off from the OS splash doesn't jump.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.appColorPrimaryDark,
-      body: Stack(
-        children: [
-          Center(child: Image.asset('assets/1003.png', width: 200)),
-          Align(
-            alignment: const Alignment(0, 0.22),
-            child: CommonText(
-              text: 'splash.tagline'.tr,
-              fontSize: 14.0,
-              weight: FontWeight.w500,
-              color: AppColors.appColorWhite.withOpacity(0.75),
-              letterSpacing: 0.4,
-            ),
-          ),
-          const Align(
-            alignment: Alignment(0, 0.8),
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: AppColors.appColorSecondary,
+      body: Container(
+        decoration: const BoxDecoration(gradient: Sp.sky),
+        child: Stack(
+          children: [
+            Center(child: Image.asset('assets/1000.png', width: 230)),
+            Align(
+              alignment: const Alignment(0, 0.82),
+              child: Container(
+                width: 130,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Sp.cyan,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

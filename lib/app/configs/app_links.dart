@@ -6,6 +6,10 @@ class AppLinks {
   static const supportEmail = 'info@safarplus.so';
   static const supportPhone = '+252 611 777 111';
 
+  /// Same number without spacing, for tel: and wa.me links.
+  static const supportPhoneDial = '+252611777111';
+  static const whatsapp = 'https://wa.me/252611777111';
+
   static const androidStore =
       'https://play.google.com/store/apps/details?id=so.safarplus.app';
 
