@@ -7,6 +7,7 @@ class SafarPlusStrings {
     'splash.tagline': 'Flights · Travel · More',
     'update.body':
         'A new version of SafarPlus is available. Please update it to keep searching and booking flights.',
+    'passenger.continue': 'Continue',
     // guest account prompt (FR-REG) -----------------------------------------
     'guestPrompt.title': 'Create a free account?',
     'guestPrompt.body': 'An account is optional. With one you get:',
@@ -313,6 +314,7 @@ class SafarPlusStrings {
     'splash.tagline': 'Duulimaadyo · Safar · Iyo wax kale',
     'update.body':
         'Nooc cusub oo SafarPlus ah ayaa diyaar ah. Fadlan cusboonaysii si aad u sii raadiso oo u buukiso duulimaadyada.',
+    'passenger.continue': 'Sii wad',
     'guestPrompt.title': 'Samee akoon bilaash ah?',
     'guestPrompt.body': 'Akoonku waa ikhtiyaari. Haddaad yeelato waxaad heshaa:',
     'guestPrompt.tripsTitle': 'Safarradaada oo dhan meel keliya',
