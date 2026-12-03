@@ -384,3 +384,149 @@ class SpHeader extends StatelessWidget {
         ),
       );
 }
+
+/// The thin three-bar progress of the booking funnel: choose a flight,
+/// passenger details, payment.
+class SpSteps extends StatelessWidget {
+  const SpSteps({required this.current, this.of = 3, super.key});
+
+  final int current; // 0-based
+  final int of;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          for (var i = 0; i < of; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: i <= current ? Sp.blue : const Color(0xFFD9E2F1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+}
+
+/// Small coloured label such as "Cheapest" or "Fastest".
+class SpTag extends StatelessWidget {
+  const SpTag(this.label, {this.color = Sp.green, this.background = Sp.greenTint, super.key});
+
+  final String label;
+  final Color color, background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 11.5, fontWeight: FontWeight.w700, color: color)),
+      );
+}
+
+/// Airline initials in a tinted tile, standing in for a logo.
+class SpAirlineBadge extends StatelessWidget {
+  const SpAirlineBadge(this.name, {this.size = 36, this.logoUrl, super.key});
+
+  final String name;
+  final double size;
+  final String? logoUrl;
+
+  static const _tints = [
+    (Color(0xFFE6F7F1), Color(0xFF0F7A54)),
+    (Color(0xFFE8F0FF), Color(0xFF1565FF)),
+    (Color(0xFFF1ECFB), Color(0xFF6D4AC4)),
+    (Color(0xFFFDEDEA), Color(0xFFC2392E)),
+    (Color(0xFFFEF3C7), Color(0xFF92400E)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final initials = words.isEmpty
+        ? '??'
+        : (words.first[0] + (words.length > 1 ? words[1][0] : '')).toUpperCase();
+    final tint = _tints[name.hashCode.abs() % _tints.length];
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint.$1,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child: Text(initials,
+          style: TextStyle(
+              fontSize: size * 0.33,
+              fontWeight: FontWeight.w800,
+              color: tint.$2)),
+    );
+  }
+}
+
+/// The dotted hop between two times on a flight card.
+class SpHop extends StatelessWidget {
+  const SpHop({required this.duration, this.width = 120, super.key});
+
+  final String duration;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: width,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CustomPaint(
+              size: Size(width, 18),
+              painter: _HopPainter(),
+            ),
+            const SizedBox(height: 2),
+            Text(duration, style: Sp.small),
+          ],
+        ),
+      );
+}
+
+class _HopPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = Path()
+      ..moveTo(6, h)
+      ..quadraticBezierTo(w / 2, -h * 0.5, w - 6, h);
+    final metric = path.computeMetrics().first;
+    final dot = Paint()..color = Sp.muted.withOpacity(0.55);
+    for (double d = 0; d < metric.length; d += 7) {
+      canvas.drawCircle(metric.getTangentForOffset(d)!.position, 1.1, dot);
+    }
+    canvas.drawCircle(Offset(6, h), 2.6, Paint()..color = Sp.muted);
+    canvas.drawCircle(Offset(w - 6, h), 2.6, Paint()..color = Sp.muted);
+    // plane at the top of the arc
+    final at = metric.getTangentForOffset(metric.length * 0.5)!;
+    canvas.save();
+    canvas.translate(at.position.dx, at.position.dy);
+    canvas.rotate(math.atan2(at.vector.dy, at.vector.dx));
+    final p = Path()
+      ..moveTo(7, 0)
+      ..lineTo(-2, 5)
+      ..lineTo(-6, 5)
+      ..lineTo(-3, 0)
+      ..lineTo(-6, -5)
+      ..lineTo(-2, -5)
+      ..close();
+    canvas.drawPath(p, Paint()..color = Sp.blue);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
