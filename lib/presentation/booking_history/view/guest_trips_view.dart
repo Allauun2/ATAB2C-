@@ -4,8 +4,8 @@ import 'package:travel_app/app/configs/app_colors.dart';
 import 'package:travel_app/app/utils/custom_widgets/common_text.dart';
 import 'package:travel_app/app/utils/guest.dart';
 import 'package:travel_app/presentation/auth/view/login_screen.dart';
+import 'package:travel_app/presentation/booking_history/view/manage_booking_screen.dart';
 
-import 'search_PNR_screen.dart';
 
 /// My Trips for a guest: the trips booked on this phone, each opened by its
 /// PNR, plus a lookup for any other booking and a way to sign in.
@@ -52,7 +52,7 @@ class GuestTripsView extends StatelessWidget {
             SizedBox(
               height: 46,
               child: OutlinedButton.icon(
-                onPressed: () => Get.to(() => const SearchPNRScreen()),
+                onPressed: () => Get.to(() => const ManageBookingScreen()),
                 icon: const Icon(Icons.search_rounded, size: 20),
                 label: Text('trips.findBooking'.tr),
               ),
@@ -82,7 +82,7 @@ class _TripCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => Get.to(() => SearchPNRScreen(pnr: trip.pnr)),
+          onTap: () => Get.to(() => ManageBookingScreen(pnr: trip.pnr)),
           child: Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             decoration: BoxDecoration(

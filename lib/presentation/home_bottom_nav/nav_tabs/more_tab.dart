@@ -1,3 +1,4 @@
+import '../../booking_history/view/manage_booking_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,7 +10,6 @@ import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../../app/utils/guest.dart';
 import '../../../app/utils/session_validator.dart';
 import '../../auth/view/login_screen.dart';
-import '../../booking_history/view/search_PNR_screen.dart';
 import '../../profile/view/user_profile_screen.dart';
 import '../bnb/bottom_nav_view.dart';
 import 'about_screen.dart';
@@ -55,10 +55,10 @@ class MoreTab extends StatelessWidget {
                     child: Column(
                       children: [
                         _row(Icons.description_outlined, 'more.eticket'.tr,
-                            () => Get.to(() => const SearchPNRScreen())),
+                            () => Get.to(() => const ManageBookingScreen())),
                         const Divider(height: 1, color: Sp.line),
                         _row(Icons.work_outline_rounded, 'more.manage'.tr,
-                            () => Get.to(() => const SearchPNRScreen())),
+                            () => Get.to(() => const ManageBookingScreen())),
                         const Divider(height: 1, color: Sp.line),
                         _row(Icons.schedule_rounded, 'more.flightStatus'.tr,
                             () => _soon(context, 'more.flightStatus'.tr),
