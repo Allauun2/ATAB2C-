@@ -7,6 +7,10 @@ class SafarPlusStrings {
     'splash.tagline': 'Flights · Travel · More',
     'update.body':
         'A new version of SafarPlus is available. Please update it to keep searching and booking flights.',
+    'city.whereTo': 'Where to?',
+    'city.whereFrom': 'Where from?',
+    'city.noMatch': 'No airport matches that. Try a city, an airport name or its code.',
+    'common.loading': 'Loading…',
     // account (FR-ACC) ------------------------------------------------------
     'language.title': 'Language',
     'auth.resetTitle': 'Reset your password',
@@ -264,6 +268,10 @@ class SafarPlusStrings {
     'splash.tagline': 'Duulimaadyo · Safar · Iyo wax kale',
     'update.body':
         'Nooc cusub oo SafarPlus ah ayaa diyaar ah. Fadlan cusboonaysii si aad u sii raadiso oo u buukiso duulimaadyada.',
+    'city.whereTo': 'Xaggee ayaad tagaysaa?',
+    'city.whereFrom': 'Xaggee ayaad ka duulaysaa?',
+    'city.noMatch': 'Garoon u dhigma ma jiro. Isku day magaalo, magac garoon ama koodhkiisa.',
+    'common.loading': 'Waa la soo rarayaa…',
     'language.title': 'Luuqadda',
     'auth.resetTitle': 'Dib u deji furahaaga',
     'auth.resetBody':
