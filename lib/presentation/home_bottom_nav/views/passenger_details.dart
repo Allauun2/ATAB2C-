@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:travel_app/app/configs/sp.dart';
+import 'package:travel_app/app/utils/custom_widgets/sp_widgets.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:travel_app/app/configs/app_colors.dart';
 import 'package:travel_app/app/utils/custom_widgets/common_text.dart';
-import 'package:travel_app/app/utils/custom_widgets/custom_appbar.dart';
 import 'package:travel_app/app/utils/custom_widgets/custom_textfield.dart';
 import 'package:travel_app/app/utils/custom_widgets/flight_leg.dart';
 import 'package:travel_app/app/utils/custom_widgets/gradient_snackbar.dart';
@@ -279,17 +280,25 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.appColorAccent,
-      appBar: CustomAppBar(title: 'passenger.screenTitle'.tr),
-      body: Form(
+      backgroundColor: Sp.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SpHeader(title: 'passenger.screenTitle'.tr),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 2, 16, 10),
+              child: SpSteps(current: 1),
+            ),
+            Expanded(
+              child: Form(
         key: _formKey,
         autovalidateMode: _autovalidate,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           physics: const BouncingScrollPhysics(),
           children: [
-            const FunnelSteps(current: 1),
-            const SizedBox(height: 14),
             TripSummaryCard(trip: widget.trip),
             const SizedBox(height: 14),
             for (var i = 0; i < _pax.length; i++) ...[
@@ -299,10 +308,14 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
             _contactCard(),
           ],
         ),
+              ),
+            ),
+          ],
+        ),
       ),
       bottomNavigationBar: FareBar(
         trip: widget.trip,
-        buttonLabel: 'passenger.continueToPayment'.tr,
+        buttonLabel: 'passenger.continue'.tr,
         onPressed: _continue,
       ),
     );
@@ -776,11 +789,11 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
       decoration: BoxDecoration(
-        color: AppColors.appColorWhite,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.appColorSperator),
+        color: Sp.surface,
+        borderRadius: BorderRadius.circular(Sp.rLg),
+        boxShadow: Sp.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -959,14 +972,20 @@ class FareBar extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               SizedBox(
-                height: 46,
+                height: 52,
                 child: ElevatedButton(
                   onPressed: onPressed,
                   style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    backgroundColor: Sp.ink,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: 26),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(Sp.rMd)),
                   ),
-                  child: Text(buttonLabel),
+                  child: Text(buttonLabel,
+                      style: const TextStyle(
+                          fontSize: 15.5, fontWeight: FontWeight.w700)),
                 ),
               ),
             ],
