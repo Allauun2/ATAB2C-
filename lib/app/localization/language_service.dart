@@ -19,10 +19,12 @@ class LanguageService {
   static bool get isSomali => Get.locale?.languageCode == 'so';
 
   /// Switch language app-wide and remember the choice.
-  static Future<void> toggle() async {
-    var next = isSomali ? english : somali;
-    Get.updateLocale(next);
+  static Future<void> toggle() async => use(isSomali ? english : somali);
+
+  /// Pick a language (FR-ACC-011) and remember the choice.
+  static Future<void> use(Locale locale) async {
+    Get.updateLocale(locale);
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_prefKey, next.languageCode);
+    await prefs.setString(_prefKey, locale.languageCode);
   }
 }
