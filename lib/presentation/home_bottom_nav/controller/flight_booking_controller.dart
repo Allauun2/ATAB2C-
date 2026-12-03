@@ -75,6 +75,10 @@ class FlightBookingController extends GetxController {
         Get.offAll(() => BookingDetailsScreen(
               parentPNR: '${data['parentPnr']}',
               status: '${data['status']}',
+              trip: trip,
+              passengerCount: passengers.length,
+              paidAmount: trip.total,
+              method: evcNumber == null ? null : 'payment.evcPlus'.tr,
             ));
         return true;
       } else {
