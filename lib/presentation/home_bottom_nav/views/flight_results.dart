@@ -32,7 +32,7 @@ class FlightResultsScreen extends StatefulWidget {
   State<FlightResultsScreen> createState() => _FlightResultsScreenState();
 }
 
-enum _Sort { cheapest, fastest, earliest }
+enum _Sort { cheapest, fastest, earliest, latest }
 
 /// Every fare offered on one physical flight. The quote API returns one entry
 /// per fare, so entries that share a flight number and departure are the
@@ -70,6 +70,17 @@ class _Flight {
 
   String get departureKey => '${out.departureDateTime}';
 
+  /// Hour of departure, 0-23, for the departure-time filter.
+  int get departHour {
+    final t = '${out.departureTime ?? ''}';
+    final h = int.tryParse(t.split(':').first);
+    if (h != null) return h;
+    return DateTime.tryParse('${out.departureDateTime}')?.hour ?? 0;
+  }
+
+  /// 0 night (00-06), 1 morning (06-12), 2 afternoon (12-18), 3 evening.
+  int get timeWindow => departHour ~/ 6;
+
   /// Key that puts every fare of one flight in the same group.
   static String keyOf(QuotedFlight q) {
     String part(OutBound? b) {
@@ -95,9 +106,11 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
   bool _failed = false;
   int _requestNo = 0;
 
+  // FR-RES-003..005, kept in the two standard sheets: Sort and Filters.
   _Sort _sort = _Sort.cheapest;
   bool _nonStopOnly = false;
-  String? _airline; // null = all
+  final Set<String> _airlines = {}; // empty = all
+  final Set<int> _times = {}; // departure windows; empty = any time
   String? _expanded; // key of the flight showing its fares
   QuotedFlight? _chosenFare;
 
@@ -145,12 +158,19 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
     ];
   }
 
+  static bool _passes(_Flight f, bool nonStop, Set<String> airlines,
+          Set<int> times) =>
+      (!nonStop || f.stops == 0) &&
+      (airlines.isEmpty || airlines.contains(f.airline)) &&
+      (times.isEmpty || times.contains(f.timeWindow));
+
+  int get _activeFilters =>
+      (_nonStopOnly ? 1 : 0) + _airlines.length + _times.length;
+
   List<_Flight> get _shown {
     final list = [
       for (final f in _all)
-        if ((!_nonStopOnly || f.stops == 0) &&
-            (_airline == null || f.airline == _airline))
-          f
+        if (_passes(f, _nonStopOnly, _airlines, _times)) f
     ];
     switch (_sort) {
       case _Sort.cheapest:
@@ -159,6 +179,8 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
         list.sort((a, b) => a.minutes.compareTo(b.minutes));
       case _Sort.earliest:
         list.sort((a, b) => a.departureKey.compareTo(b.departureKey));
+      case _Sort.latest:
+        list.sort((a, b) => b.departureKey.compareTo(a.departureKey));
     }
     return list;
   }
@@ -297,7 +319,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _filters(),
+        _toolbar(shown.length),
         Expanded(
           child: shown.isEmpty
               // FR-RES-012
@@ -352,73 +374,373 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
         ),
       );
 
-  // FR-RES-003, FR-RES-004, FR-RES-005
-  Widget _filters() {
-    final airlines = <String>{for (final f in _all) f.airline}.toList()..sort();
-    final anyStops = _all.any((f) => f.stops > 0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: 46,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+  // ------------------------------------------------- sort and filters
+
+  static const _sortKeys = {
+    _Sort.cheapest: 'results.sortCheapestFirst',
+    _Sort.fastest: 'results.sortFastestFirst',
+    _Sort.earliest: 'results.sortEarliest',
+    _Sort.latest: 'results.sortLatest',
+  };
+
+  static const _windows = [
+    (Icons.bedtime_outlined, 'results.night', '00:00 – 05:59'),
+    (Icons.wb_twilight_rounded, 'results.morning', '06:00 – 11:59'),
+    (Icons.wb_sunny_outlined, 'results.afternoon', '12:00 – 17:59'),
+    (Icons.nights_stay_outlined, 'results.evening', '18:00 – 23:59'),
+  ];
+
+  /// FR-RES-003..005. The usual travel-app bar: how many flights, then Sort
+  /// and Filters, each opening its own sheet.
+  Widget _toolbar(int count) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        decoration: BoxDecoration(
+          color: Sp.surface,
+          borderRadius: BorderRadius.circular(Sp.rMd),
+          border: Border.all(color: Sp.line),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                count == 1
+                    ? 'results.oneFlight'.tr
+                    : 'results.nFlights'.trParams({'count': '$count'}),
+                style: const TextStyle(
+                    fontSize: 13.5, fontWeight: FontWeight.w700, color: Sp.ink),
+              ),
+            ),
+            _toolButton(Icons.swap_vert_rounded, _sortKeys[_sort]!.tr,
+                onTap: _openSort),
+            const SizedBox(width: 6),
+            _toolButton(Icons.tune_rounded, 'results.filters'.tr,
+                badge: _activeFilters, onTap: _openFilters),
+          ],
+        ),
+      );
+
+  Widget _toolButton(IconData icon, String label,
+          {int badge = 0, required VoidCallback onTap}) =>
+      TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          backgroundColor: badge > 0 ? Sp.blueTint : Sp.canvas,
+          foregroundColor: Sp.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          minimumSize: const Size(0, 40),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Sp.rSm)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: Sp.blue),
+            const SizedBox(width: 6),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 116),
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700, color: Sp.ink)),
+            ),
+            if (badge > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: Sp.blue,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text('$badge',
+                    style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white)),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  void _openSort() {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Sp.rXl)),
+      ),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _chip('results.cheapest'.tr, _sort == _Sort.cheapest,
-                  () => setState(() => _sort = _Sort.cheapest)),
-              _chip('results.fastest'.tr, _sort == _Sort.fastest,
-                  () => setState(() => _sort = _Sort.fastest)),
-              _chip('results.earliest'.tr, _sort == _Sort.earliest,
-                  () => setState(() => _sort = _Sort.earliest)),
-              if (anyStops)
-                _chip('results.nonStopOnly'.tr, _nonStopOnly,
-                    () => setState(() => _nonStopOnly = !_nonStopOnly),
-                    outlined: true),
+              Text('results.sortBy'.tr, style: Sp.h1),
+              const SizedBox(height: 6),
+              for (final s in _Sort.values)
+                InkWell(
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    setState(() => _sort = s);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(_sortKeys[s]!.tr,
+                              style: TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: _sort == s
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
+                                  color: Sp.ink)),
+                        ),
+                        Icon(
+                          _sort == s
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_off,
+                          color: _sort == s ? Sp.blue : Sp.muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
-        if (airlines.length > 1)
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                _chip('results.allAirlines'.tr, _airline == null,
-                    () => setState(() => _airline = null)),
-                for (final a in airlines)
-                  _chip(a, _airline == a,
-                      () => setState(() => _airline = _airline == a ? null : a)),
-              ],
-            ),
-          ),
-      ],
+      ),
     );
   }
 
-  Widget _chip(String label, bool on, VoidCallback onTap,
-          {bool outlined = false}) =>
-      Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: GestureDetector(
-          onTap: onTap,
+  void _openFilters() {
+    final all = _all;
+    final anyStops = all.any((f) => f.stops > 0);
+    // Lowest fare per airline, shown beside each name.
+    final lowest = <String, double>{};
+    for (final f in all) {
+      final now = lowest[f.airline];
+      if (now == null || f.price < now) lowest[f.airline] = f.price;
+    }
+    final airlines = lowest.keys.toList()..sort();
+    final windows = <int>{for (final f in all) f.timeWindow};
+
+    var nonStop = _nonStopOnly;
+    final chosenAirlines = {..._airlines};
+    final chosenTimes = {..._times};
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Sp.rXl)),
+      ),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        final matching = all
+            .where((f) => _passes(f, nonStop, chosenAirlines, chosenTimes))
+            .length;
+        final dirty =
+            nonStop || chosenAirlines.isNotEmpty || chosenTimes.isNotEmpty;
+        return ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.85),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('results.filters'.tr, style: Sp.h1)),
+                    TextButton(
+                      onPressed: dirty
+                          ? () => setSheet(() {
+                                nonStop = false;
+                                chosenAirlines.clear();
+                                chosenTimes.clear();
+                              })
+                          : null,
+                      child: Text('results.clearAll'.tr,
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: dirty ? Sp.blue : Sp.muted)),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  children: [
+                    // FR-RES-004: offered only when some result has a stop.
+                    if (anyStops) ...[
+                      _sheetSection('results.stopsTitle'.tr),
+                      _option('results.anyStops'.tr, !nonStop,
+                          () => setSheet(() => nonStop = false)),
+                      _option('results.nonStopOnly'.tr, nonStop,
+                          () => setSheet(() => nonStop = true)),
+                      const SizedBox(height: 14),
+                    ],
+                    if (windows.length > 1) ...[
+                      _sheetSection('results.departureTime'.tr),
+                      const SizedBox(height: 4),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 2.6,
+                        children: [
+                          for (var i = 0; i < _windows.length; i++)
+                            _timeTile(
+                              i,
+                              chosenTimes.contains(i),
+                              enabled: windows.contains(i),
+                              onTap: () => setSheet(() => chosenTimes.contains(i)
+                                  ? chosenTimes.remove(i)
+                                  : chosenTimes.add(i)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    // FR-RES-005
+                    _sheetSection('results.airlinesTitle'.tr),
+                    for (final a in airlines)
+                      InkWell(
+                        onTap: () => setSheet(() => chosenAirlines.contains(a)
+                            ? chosenAirlines.remove(a)
+                            : chosenAirlines.add(a)),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              Icon(
+                                chosenAirlines.contains(a)
+                                    ? Icons.check_box_rounded
+                                    : Icons.check_box_outline_blank_rounded,
+                                color: chosenAirlines.contains(a)
+                                    ? Sp.blue
+                                    : Sp.muted,
+                              ),
+                              const SizedBox(width: 12),
+                              SpAirlineBadge(a, size: 30),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text(a, style: Sp.h3)),
+                              Text(
+                                  "${'results.from'.tr} \$${lowest[a]!.toStringAsFixed(0)}",
+                                  style: Sp.small),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: EdgeInsets.fromLTRB(
+                    20, 12, 20, MediaQuery.of(ctx).padding.bottom + 14),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: Sp.line)),
+                ),
+                child: SpButton(
+                  label: matching == 0
+                      ? 'results.noneMatch'.tr
+                      : (matching == 1
+                          ? 'results.showOne'.tr
+                          : 'results.showN'.trParams({'count': '$matching'})),
+                  onPressed: matching == 0
+                      ? null
+                      : () {
+                          Navigator.of(ctx).pop();
+                          setState(() {
+                            _nonStopOnly = nonStop;
+                            _airlines
+                              ..clear()
+                              ..addAll(chosenAirlines);
+                            _times
+                              ..clear()
+                              ..addAll(chosenTimes);
+                            _expanded = null;
+                          });
+                        },
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _sheetSection(String title) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 4),
+        child: Text(title.toUpperCase(),
+            style: const TextStyle(
+                fontSize: 12,
+                letterSpacing: 0.6,
+                fontWeight: FontWeight.w800,
+                color: Sp.muted)),
+      );
+
+  Widget _option(String label, bool on, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: Sp.h3)),
+              Icon(on ? Icons.radio_button_checked : Icons.radio_button_off,
+                  color: on ? Sp.blue : Sp.muted),
+            ],
+          ),
+        ),
+      );
+
+  Widget _timeTile(int i, bool on,
+          {required bool enabled, required VoidCallback onTap}) =>
+      Opacity(
+        opacity: enabled ? 1 : 0.4,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(Sp.rMd),
           child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: on ? Sp.ink : Sp.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                  color: on
-                      ? Sp.ink
-                      : (outlined ? Sp.blue.withOpacity(0.4) : Sp.line)),
+              color: on ? Sp.blueTint : Sp.surface,
+              borderRadius: BorderRadius.circular(Sp.rMd),
+              border: Border.all(color: on ? Sp.blue : Sp.line, width: 1.4),
             ),
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: on ? Colors.white : Sp.ink)),
+            child: Row(
+              children: [
+                Icon(_windows[i].$1, size: 20, color: on ? Sp.blue : Sp.muted),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_windows[i].$2.tr,
+                          style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: Sp.ink)),
+                      Text(_windows[i].$3, style: Sp.small),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
