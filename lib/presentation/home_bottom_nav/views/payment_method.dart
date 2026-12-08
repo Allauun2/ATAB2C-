@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_app/app/configs/app_colors.dart';
-import 'package:travel_app/app/utils/custom_widgets/flight_leg.dart';
+import 'package:travel_app/app/configs/sp.dart';
+import 'package:travel_app/app/utils/custom_widgets/sp_widgets.dart';
 
 import '../../../app/utils/custom_widgets/common_text.dart';
-import '../../../app/utils/custom_widgets/custom_appbar.dart';
 import '../controller/flight_booking_controller.dart';
 import '../model/booking_trip.dart';
 import 'passenger_details.dart';
@@ -89,28 +89,46 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       return PopScope(
         canPop: !booking,
         child: Scaffold(
-          backgroundColor: AppColors.appColorAccent,
-          appBar: CustomAppBar(title: 'payment.title'.tr),
-          body: booking
-              ? _waiting()
-              : Form(
-                  key: _formKey,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          backgroundColor: Sp.canvas,
+          body: SafeArea(
+            bottom: false,
+            child: booking
+                ? _waiting()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const FunnelSteps(current: 2),
-                      const SizedBox(height: 14),
-                      _evcCard(),
-                      const SizedBox(height: 16),
-                      TripSummaryCard(trip: widget.trip),
+                      SpHeader(
+                        title: 'payment.title'.tr,
+                        subtitle: 'payment.subtitle'.tr,
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 2, 16, 10),
+                        child: SpSteps(current: 2),
+                      ),
+                      Expanded(
+                        child: Form(
+                          key: _formKey,
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            children: [
+                              TripSummaryCard(trip: widget.trip),
+                              const SizedBox(height: 12),
+                              _breakdownCard(),
+                              const SizedBox(height: 12),
+                              _methodCard(),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
+          ),
           bottomNavigationBar: booking
               ? null
               : FareBar(
                   trip: widget.trip,
-                  buttonLabel: 'payment.confirm'.tr,
+                  buttonLabel:
+                      "${'payment.pay'.tr} \$${_money(widget.trip.total)}",
                   onPressed: _confirm,
                 ),
         ),
@@ -118,48 +136,59 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     });
   }
 
-  Widget _evcCard() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: AppColors.appColorWhite,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.appColorSperator),
-      ),
+  // FR-PAY-001
+  Widget _breakdownCard() {
+    final seats = widget.passengers.length;
+    return SpCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.appColorLightTextColor,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.phone_iphone_rounded,
-                    color: AppColors.appColorPrimary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: CommonText(
-                  text: 'payment.method'.tr,
-                  fontSize: 15.0,
-                  weight: FontWeight.w700,
-                  color: AppColors.appColorPrimaryDark,
-                ),
-              ),
-            ],
-          ),
+          Text('payment.breakdown'.tr, style: Sp.h2),
+          const SizedBox(height: 12),
+          _row(
+              "${'payment.fareFor'.tr} $seats "
+              "${seats == 1 ? 'results.passenger'.tr : 'results.passengers'.tr}",
+              "\$${_money(widget.trip.fare)}"),
+          _row('passenger.taxesAndFees'.tr, "\$${_money(widget.trip.tax)}"),
+          const Divider(height: 20, color: Sp.line),
+          _row('passenger.total'.tr, "\$${_money(widget.trip.total)}",
+              strong: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(String label, String value, {bool strong = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: strong ? Sp.h3 : Sp.body)),
+            Text(value,
+                style: TextStyle(
+                    fontSize: strong ? 19 : 14.5,
+                    fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                    color: Sp.ink)),
+          ],
+        ),
+      );
+
+  // FR-PAY-002, FR-PAY-003. EVC Plus is what SafarPlus can take today; the
+  // other gateways of the design are listed so customers see them coming.
+  Widget _methodCard() {
+    return SpCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('payment.methodTitle'.tr, style: Sp.h2),
+          const SizedBox(height: 6),
+          _method('payment.evcPlus'.tr, 'payment.mobileMoneyHint'.tr,
+              Icons.phone_iphone_rounded,
+              selected: true),
+          for (final m in const ['ZAAD', 'SAHAL', 'M-Pesa'])
+            _method(m, 'payment.mobileMoneyHint'.tr, Icons.phone_iphone_rounded),
+          _method('payment.card'.tr, 'payment.cardHint'.tr,
+              Icons.credit_card_rounded),
           const SizedBox(height: 10),
-          CommonText(
-            text: 'payment.evcHint'.tr,
-            fontSize: 12.5,
-            color: AppColors.appColorTextDarkGray,
-          ),
-          const SizedBox(height: 14),
           TextFormField(
             controller: _evc,
             keyboardType: TextInputType.phone,
@@ -178,32 +207,65 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                 ? null
                 : 'payment.invalidEvc'.tr,
             // A full number needs no more typing: drop the keyboard so the
-            // Pay and book bar underneath shows.
+            // Pay bar underneath shows.
             onChanged: (v) {
               if (v.length == 9) FocusScope.of(context).unfocus();
             },
             onFieldSubmitted: (_) => _confirm(),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.verified_user_outlined,
-                  size: 16, color: AppColors.green),
+              const Icon(Icons.verified_user_outlined, size: 16, color: Sp.green),
               const SizedBox(width: 6),
-              Expanded(
-                child: CommonText(
-                  text: 'payment.notChargedNote'.tr,
-                  fontSize: 11.5,
-                  color: AppColors.appColorTextDarkGray,
-                ),
-              ),
+              Expanded(child: Text('payment.notChargedNote'.tr, style: Sp.small)),
             ],
           ),
         ],
       ),
     );
   }
+
+  Widget _method(String name, String hint, IconData icon,
+          {bool selected = false}) =>
+      Opacity(
+        opacity: selected ? 1 : 0.55,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              SpIconTile(icon, size: 36),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: Sp.h3),
+                    Text(hint, style: Sp.small),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(Icons.radio_button_checked, color: Sp.blue)
+              else
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Sp.amberTint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text('common.soon'.tr,
+                      style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Sp.amberInk)),
+                ),
+            ],
+          ),
+        ),
+      );
 
   /// Shown while the API waits for the customer to approve on their phone.
   Widget _waiting() {
