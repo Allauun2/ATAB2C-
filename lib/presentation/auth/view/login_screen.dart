@@ -6,7 +6,7 @@ import 'package:travel_app/app/configs/app_colors.dart';
 import 'package:travel_app/app/localization/language_service.dart';
 import 'package:travel_app/app/utils/custom_widgets/common_text.dart';
 import 'package:travel_app/presentation/auth/view/customer_register_screen.dart';
-import 'package:travel_app/presentation/auth/view/reset_password_screen.dart';
+import 'package:travel_app/presentation/auth/view/account_sheets.dart';
 import 'package:travel_app/app/data/data_controller.dart';
 import 'package:travel_app/app/utils/guest.dart';
 import 'package:travel_app/presentation/home_bottom_nav/bnb/bottom_nav_view.dart';
@@ -122,20 +122,30 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: () async {
-                await LanguageService.toggle();
-                setState(() {});
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.appColorWhite,
-                iconColor: AppColors.appColorWhite,
+          Row(
+            children: [
+              // Leaving sign-in puts the customer back in the app as a guest
+              // (FR-ACC-009).
+              if (Navigator.of(context).canPop())
+                IconButton(
+                  onPressed: () => Get.back(),
+                  icon: const Icon(Icons.chevron_left_rounded,
+                      color: AppColors.appColorWhite),
+                  tooltip: 'common.back'.tr,
+                ),
+              const Spacer(),
+              // FR-ACC-011
+              TextButton.icon(
+                onPressed: () =>
+                    showLanguageSheet(context, onChanged: () => setState(() {})),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.appColorWhite,
+                  iconColor: AppColors.appColorWhite,
+                ),
+                icon: const Icon(Icons.language_rounded, size: 18),
+                label: Text(LanguageService.isSomali ? 'Soomaali' : 'English'),
               ),
-              icon: const Icon(Icons.language_rounded, size: 18),
-              label: Text(LanguageService.isSomali ? 'English' : 'Soomaali'),
-            ),
+            ],
           ),
           const SizedBox(height: 20),
           Image.asset('assets/1003.png', height: 56),
@@ -224,7 +234,8 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => Get.to(() => const ResetPasswordScreen()),
+                  onPressed: () => showResetPasswordSheet(context,
+                      email: userController.text.trim()),
                   child: Text(
                     'auth.forgotPassword'.tr,
                     style: const TextStyle(fontWeight: FontWeight.w600),

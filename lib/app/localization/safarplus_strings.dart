@@ -7,6 +7,17 @@ class SafarPlusStrings {
     'splash.tagline': 'Flights · Travel · More',
     'update.body':
         'A new version of SafarPlus is available. Please update it to keep searching and booking flights.',
+    'city.whereTo': 'Where to?',
+    'city.whereFrom': 'Where from?',
+    'city.noMatch': 'No airport matches that. Try a city, an airport name or its code.',
+    'common.loading': 'Loading…',
+    // account (FR-ACC) ------------------------------------------------------
+    'language.title': 'Language',
+    'auth.resetTitle': 'Reset your password',
+    'auth.resetBody':
+        'Enter the email of your SafarPlus account and we will send a link to set a new password.',
+    'auth.sendResetLink': 'Send reset link',
+    'common.back': 'Back',
     // welcome (FR-OPN)
     'welcome.headline': 'Every airline, one simple booking.',
     'welcome.body':
@@ -257,6 +268,16 @@ class SafarPlusStrings {
     'splash.tagline': 'Duulimaadyo · Safar · Iyo wax kale',
     'update.body':
         'Nooc cusub oo SafarPlus ah ayaa diyaar ah. Fadlan cusboonaysii si aad u sii raadiso oo u buukiso duulimaadyada.',
+    'city.whereTo': 'Xaggee ayaad tagaysaa?',
+    'city.whereFrom': 'Xaggee ayaad ka duulaysaa?',
+    'city.noMatch': 'Garoon u dhigma ma jiro. Isku day magaalo, magac garoon ama koodhkiisa.',
+    'common.loading': 'Waa la soo rarayaa…',
+    'language.title': 'Luuqadda',
+    'auth.resetTitle': 'Dib u deji furahaaga',
+    'auth.resetBody':
+        'Geli iimaylka akoonkaaga SafarPlus, waxaan kuu soo dirnaa xiriiriye aad fure cusub ku dejiso.',
+    'auth.sendResetLink': 'Soo dir xiriiriyaha',
+    'common.back': 'Dib u noqo',
     'welcome.headline': 'Shirkad kasta oo diyaaradeed, hal ballan oo fudud.',
     'welcome.body':
         'Isbarbardhig qiimayaasha, ku bixi online lacag-mobile ama kaar, oo hel e-tikidhkaaga hal daqiiqo gudaheed.',
