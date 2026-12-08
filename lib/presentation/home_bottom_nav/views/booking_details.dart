@@ -1,3 +1,4 @@
+import '../../booking_history/view/manage_booking_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -7,7 +8,6 @@ import '../../../app/configs/sp.dart';
 import '../../../app/data/data_controller.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/customer_register_screen.dart';
-import '../../booking_history/view/search_PNR_screen.dart';
 import '../bnb/bottom_nav_view.dart';
 import '../model/booking_trip.dart';
 
@@ -81,7 +81,7 @@ class BookingDetailsScreen extends StatelessWidget {
                 label: 'confirm.openBooking'.tr,
                 style: SpButtonStyle.navy,
                 icon: Icons.description_outlined,
-                onPressed: () => Get.to(() => SearchPNRScreen(pnr: parentPNR)),
+                onPressed: () => Get.to(() => ManageBookingScreen(pnr: parentPNR)),
               ),
               const SizedBox(height: 10),
               SpButton(

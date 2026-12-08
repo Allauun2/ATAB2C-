@@ -1,3 +1,4 @@
+import '../booking_history/view/manage_booking_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/configs/sp.dart';
 import '../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../app/utils/guest.dart';
-import '../booking_history/view/search_PNR_screen.dart';
 import '../home_bottom_nav/bnb/bottom_nav_view.dart';
 
 /// FR-OPN-002..005. What SafarPlus offers, then straight into the app as a
@@ -94,7 +94,7 @@ class WelcomeScreen extends StatelessWidget {
                 const SizedBox(width: 6),
                 // FR-OPN-004
                 GestureDetector(
-                  onTap: () => _enter(then: const SearchPNRScreen()),
+                  onTap: () => _enter(then: const ManageBookingScreen()),
                   child: Text(
                     'welcome.manageBooking'.tr,
                     style: const TextStyle(

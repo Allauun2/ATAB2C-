@@ -1,3 +1,4 @@
+import '../../booking_history/view/manage_booking_screen.dart';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -11,7 +12,6 @@ import '../../../app/data/data_controller.dart';
 import '../../../app/data/providers.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/login_screen.dart';
-import '../../booking_history/view/search_PNR_screen.dart';
 import '../model/booking_trip.dart';
 import '../views/flight_results.dart';
 import 'components/search_tabs/cityselection.dart';
@@ -835,7 +835,7 @@ class HomeTabState extends State<HomeTab> {
             _quickAction(Icons.travel_explore_rounded, 'home.trackCargo'.tr,
                 () => widget.onOpenTab?.call(2)),
             _quickAction(Icons.work_outline_rounded, 'home.manageBooking'.tr,
-                () => Get.to(() => const SearchPNRScreen())),
+                () => Get.to(() => const ManageBookingScreen())),
           ],
         ),
       );
