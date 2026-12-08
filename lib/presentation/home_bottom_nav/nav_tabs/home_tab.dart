@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/configs/sp.dart';
 import '../../../app/data/data_controller.dart';
@@ -108,8 +110,10 @@ class HomeTabState extends State<HomeTab> {
     if (picked != null) setState(() => onPicked(picked));
   }
 
-  /// FR-SRC-002. The airport list is searchable by city, airport and code.
-  void _pickPlace(ValueChanged<Place> onPicked) {
+  /// FR-SRC-002. The airport list is searchable by city, airport and code;
+  /// the airport held by the other end of the route is left out (FR-SRC-003).
+  void _pickPlace(ValueChanged<Place> onPicked,
+      {required String title, Place? exclude}) {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
@@ -119,6 +123,8 @@ class HomeTabState extends State<HomeTab> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(Sp.rXl)),
       ),
       builder: (_) => CitySelectionModal(
+        title: title,
+        exclude: exclude?.code,
         onCitySelected: (selected) {
           final parts = selected.split(',');
           final code = parts[0].trim();
@@ -127,10 +133,22 @@ class HomeTabState extends State<HomeTab> {
             onPicked(Place(code, name));
             _error = null;
           });
+          _rememberCity(code, name);
         },
-        fromController: TextEditingController(),
-        toController: TextEditingController(),
       ),
+    );
+  }
+
+  /// Keeps the last airports picked at the top of the list next time.
+  Future<void> _rememberCity(String code, String name) async {
+    final prefs = await SharedPreferences.getInstance();
+    final recent = GetProviders.cityData[0]['value'] as List<dynamic>;
+    recent.removeWhere((c) => c['code'] == code);
+    recent.insert(0, {'name': name, 'code': code});
+    if (recent.length > 5) recent.removeLast();
+    await prefs.setStringList(
+      'recentCities',
+      [for (final c in recent) json.encode({'name': c['name'], 'code': c['code']})],
     );
   }
 
@@ -397,11 +415,19 @@ class HomeTabState extends State<HomeTab> {
             children: [
               Column(
                 children: [
-                  _placeField('home.from'.tr, _from, 'home.chooseOrigin'.tr,
-                      () => _pickPlace((p) => _from = p)),
+                  _placeField(
+                      'home.from'.tr,
+                      _from,
+                      'home.chooseOrigin'.tr,
+                      () => _pickPlace((p) => _from = p,
+                          title: 'city.whereFrom'.tr, exclude: _to)),
                   const SizedBox(height: 8),
-                  _placeField('home.to'.tr, _to, 'home.chooseDestination'.tr,
-                      () => _pickPlace((p) => _to = p)),
+                  _placeField(
+                      'home.to'.tr,
+                      _to,
+                      'home.chooseDestination'.tr,
+                      () => _pickPlace((p) => _to = p,
+                          title: 'city.whereTo'.tr, exclude: _from)),
                 ],
               ),
               // FR-SRC-004
@@ -458,11 +484,19 @@ class HomeTabState extends State<HomeTab> {
   Widget _cargoForm() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _placeField('home.from'.tr, _from, 'home.chooseOrigin'.tr,
-              () => _pickPlace((p) => _from = p)),
+          _placeField(
+              'home.from'.tr,
+              _from,
+              'home.chooseOrigin'.tr,
+              () => _pickPlace((p) => _from = p,
+                  title: 'city.whereFrom'.tr, exclude: _cargoTo)),
           const SizedBox(height: 8),
-          _placeField('home.to'.tr, _cargoTo, 'home.chooseDestination'.tr,
-              () => _pickPlace((p) => _cargoTo = p)),
+          _placeField(
+              'home.to'.tr,
+              _cargoTo,
+              'home.chooseDestination'.tr,
+              () => _pickPlace((p) => _cargoTo = p,
+                  title: 'city.whereTo'.tr, exclude: _from)),
           const SizedBox(height: 8),
           Row(
             children: [

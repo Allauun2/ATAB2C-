@@ -1,43 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travel_app/app/configs/app_colors.dart';
+import 'package:travel_app/app/configs/sp.dart';
 import 'package:travel_app/app/data/providers.dart';
-import 'package:travel_app/app/utils/custom_widgets/common_text.dart';
 import 'package:travel_app/presentation/home_bottom_nav/controller/search_controller.dart';
 
-/// City / airport picker sheet: a search box on top; while typing it shows
-/// live airport matches from the API plus local city matches, otherwise the
-/// recent/popular list and the regional groups.
+/// FR-SRC-002. The airport picker of the approved design: one search box over
+/// a flat list of airports, searchable by city, airport name and code. The
+/// airport the other field already holds is left out (FR-SRC-003).
 class CitySelectionModal extends StatefulWidget {
-  final Function(String) onCitySelected;
-  final TextEditingController fromController;
-  final TextEditingController toController;
-
   const CitySelectionModal({
     super.key,
     required this.onCitySelected,
-    required this.fromController,
-    required this.toController,
+    this.title,
+    this.exclude,
   });
+
+  /// "CODE,City" of the airport picked.
+  final Function(String) onCitySelected;
+  final String? title;
+  final String? exclude;
 
   @override
   State<CitySelectionModal> createState() => _CitySelectionModalState();
 }
 
+class _Row {
+  const _Row(this.code, this.city, this.detail, {this.recent = false});
+  final String code, city, detail;
+  final bool recent;
+}
+
 class _CitySelectionModalState extends State<CitySelectionModal> {
   final SearchController1 searchController = Get.put(SearchController1());
   final TextEditingController cityController = TextEditingController();
-  final RxList<dynamic> filteredCities = [].obs;
 
-  static const _popularGroup = 'Popular Destinations';
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     searchController.mySearch1.value = '';
     searchController.searchModel.value.airports?.clear();
-    _filterCities('');
   }
 
   @override
@@ -46,30 +50,9 @@ class _CitySelectionModalState extends State<CitySelectionModal> {
     super.dispose();
   }
 
-  void _filterCities(String query) {
-    final allCities = GetProviders.cityData;
-    if (query.isEmpty) {
-      filteredCities.assignAll(allCities);
-      return;
-    }
-    final q = query.toLowerCase();
-    filteredCities.assignAll(allCities
-        .map((group) => {
-              'name': group['name'],
-              'value': (group['value'] as List)
-                  .where((c) =>
-                      c['name'].toString().toLowerCase().contains(q) ||
-                      c['code'].toString().toLowerCase().contains(q))
-                  .toList(),
-            })
-        .where((g) => (g['value'] as List).isNotEmpty)
-        .toList());
-  }
-
   void _onChanged(String value) {
     final v = value.trim();
-    setState(() {});
-    _filterCities(v);
+    setState(() => _query = v);
     if (v.isEmpty) {
       searchController.mySearch1.value = '';
       searchController.searchModel.value.airports?.clear();
@@ -79,42 +62,85 @@ class _CitySelectionModalState extends State<CitySelectionModal> {
     }
   }
 
-  void _select(String code, String name) {
-    widget.onCitySelected("$code,$name");
+  void _select(String code, String city) {
+    widget.onCitySelected('$code,$city');
     Navigator.pop(context);
   }
 
-  Future<void> _clearRecent(int index) async {
+  Future<void> _clearRecent() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('recentCities');
-    setState(() => GetProviders.cityData[index]['value'].clear());
+    setState(() => (GetProviders.cityData[0]['value'] as List).clear());
+  }
+
+  /// The airports shown: live matches from the API first while searching,
+  /// then what the app knows locally. Each code appears once.
+  List<_Row> _rows(List airports) {
+    final rows = <_Row>[];
+    final seen = <String>{};
+    void add(_Row r) {
+      final code = r.code.toUpperCase();
+      if (code.isEmpty || code == widget.exclude?.toUpperCase()) return;
+      if (!seen.add(code)) return;
+      rows.add(r);
+    }
+
+    if (_query.isNotEmpty) {
+      for (final a in airports) {
+        add(_Row(a.code, a.city, [a.name, a.country].where((s) => '$s'.isNotEmpty).join(', ')));
+      }
+    }
+    for (var g = 0; g < GetProviders.cityData.length; g++) {
+      final group = GetProviders.cityData[g];
+      for (final c in group['value'] as List) {
+        final city = '${c['name']}';
+        final code = '${c['code']}';
+        if (_query.isNotEmpty &&
+            !city.toLowerCase().contains(_query.toLowerCase()) &&
+            !code.toLowerCase().contains(_query.toLowerCase())) {
+          continue;
+        }
+        add(_Row(code, city, '${group['name']}', recent: g == 0));
+      }
+    }
+    return rows;
   }
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.of(context).size.height * 0.85;
+    final recentCount = (GetProviders.cityData[0]['value'] as List).length;
     return SizedBox(
-      height: height,
+      height: MediaQuery.of(context).size.height * 0.88,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            child: Row(
+              children: [
+                Expanded(
+                    child: Text(widget.title ?? 'city.whereTo'.tr, style: Sp.h1)),
+                if (_query.isEmpty && recentCount > 0)
+                  TextButton(
+                    onPressed: _clearRecent,
+                    child: Text('city.clearRecent'.tr,
+                        style: const TextStyle(fontSize: 12.5, color: Sp.blue)),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: TextField(
               controller: cityController,
               autofocus: true,
               textInputAction: TextInputAction.search,
               onChanged: _onChanged,
               decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: AppColors.appColorAccent,
                 hintText: 'city.searchHint'.tr,
-                hintStyle: const TextStyle(
-                    color: AppColors.appColorHint, fontSize: 14),
-                prefixIcon: const Icon(Icons.search_rounded,
-                    color: AppColors.appColorTextDarkGray),
-                suffixIcon: cityController.text.isEmpty
+                hintStyle: const TextStyle(color: Sp.muted, fontSize: 15),
+                prefixIcon: const Icon(Icons.search_rounded, color: Sp.muted),
+                suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
                         icon: const Icon(Icons.close_rounded, size: 18),
@@ -123,20 +149,21 @@ class _CitySelectionModalState extends State<CitySelectionModal> {
                           _onChanged('');
                         },
                       ),
+                filled: true,
+                fillColor: Sp.surface,
                 contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
+                  borderRadius: BorderRadius.circular(Sp.rMd),
+                  borderSide: const BorderSide(color: Sp.line, width: 1.4),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
+                  borderRadius: BorderRadius.circular(Sp.rMd),
+                  borderSide: const BorderSide(color: Sp.line, width: 1.4),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(
-                      color: AppColors.appColorPrimary, width: 1.5),
+                  borderRadius: BorderRadius.circular(Sp.rMd),
+                  borderSide: const BorderSide(color: Sp.ink, width: 1.6),
                 ),
               ),
             ),
@@ -144,24 +171,28 @@ class _CitySelectionModalState extends State<CitySelectionModal> {
           Expanded(
             child: Obx(() {
               final airports = searchController.searchModel.value.airports ?? [];
-              final showAirports =
-                  cityController.text.trim().isNotEmpty && airports.isNotEmpty;
-              return ListView(
+              final rows = _rows(airports);
+              final loading = searchController.isLoading.value;
+              if (rows.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      loading ? 'common.loading'.tr : 'city.noMatch'.tr,
+                      textAlign: TextAlign.center,
+                      style: Sp.body,
+                    ),
+                  ),
+                );
+              }
+              return ListView.separated(
                 padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  if (showAirports) ...[
-                    _header('city.results'.tr),
-                    ...airports.map((a) => _tile(
-                          icon: Icons.flight_rounded,
-                          title: a.city,
-                          subtitle: a.name,
-                          code: a.code,
-                          onTap: () => _select(a.code, a.city),
-                        )),
-                  ],
-                  for (var i = 0; i < filteredCities.length; i++)
-                    _group(i, filteredCities[i]),
-                ],
+                itemCount: rows.length,
+                separatorBuilder: (_, __) => const Padding(
+                  padding: EdgeInsets.only(left: 76),
+                  child: Divider(height: 1, color: Sp.line),
+                ),
+                itemBuilder: (_, i) => _tile(rows[i]),
               );
             }),
           ),
@@ -170,124 +201,47 @@ class _CitySelectionModalState extends State<CitySelectionModal> {
     );
   }
 
-  Widget _group(int index, dynamic group) {
-    final cities = group['value'] as List;
-    final isPopular = group['name'] == _popularGroup;
-    final searching = cityController.text.trim().isNotEmpty;
-    final tiles = cities
-        .map<Widget>((c) => _tile(
-              icon: isPopular ? Icons.history_rounded : Icons.location_on_outlined,
-              title: c['name'].toString(),
-              code: c['code'].toString(),
-              onTap: () => _select(c['code'].toString(), c['name'].toString()),
-            ))
-        .toList();
-
-    if (isPopular || searching) {
-      if (cities.isEmpty) return const SizedBox.shrink();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _header(
-            isPopular ? 'city.popular'.tr : group['name'].toString(),
-            trailing: isPopular && !searching
-                ? TextButton(
-                    onPressed: () => _clearRecent(index),
-                    child: Text('city.clearRecent'.tr,
-                        style: const TextStyle(fontSize: 12)),
-                  )
-                : null,
+  Widget _tile(_Row row) => InkWell(
+        onTap: () => _select(row.code, row.city),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Sp.blueTint,
+                  borderRadius: BorderRadius.circular(Sp.rSm),
+                ),
+                child: Text(row.code,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: Sp.blue)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(row.city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Sp.h3),
+                    if (row.detail.isNotEmpty)
+                      Text(row.detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Sp.small),
+                  ],
+                ),
+              ),
+              if (row.recent)
+                const Icon(Icons.history_rounded, size: 17, color: Sp.muted),
+            ],
           ),
-          ...tiles,
-        ],
+        ),
       );
-    }
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-        title: CommonText(
-          text: group['name'].toString(),
-          fontSize: 13.5,
-          weight: FontWeight.w600,
-          color: AppColors.appColorTextBlack,
-        ),
-        children: tiles,
-      ),
-    );
-  }
-
-  Widget _header(String text, {Widget? trailing}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: CommonText(
-              text: text,
-              fontSize: 11.5,
-              weight: FontWeight.w700,
-              color: AppColors.appColorTextDarkGray,
-            ),
-          ),
-          if (trailing != null) trailing,
-        ],
-      ),
-    );
-  }
-
-  Widget _tile({
-    required IconData icon,
-    required String title,
-    required String code,
-    required VoidCallback onTap,
-    String? subtitle,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.appColorTextDarkGray),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CommonText(
-                    text: title,
-                    fontSize: 14.0,
-                    weight: FontWeight.w600,
-                    color: AppColors.appColorTextBlack,
-                  ),
-                  if (subtitle != null && subtitle.isNotEmpty)
-                    CommonText(
-                      text: subtitle,
-                      fontSize: 11.5,
-                      color: AppColors.appColorTextDarkGray,
-                      maxLines: 1,
-                      overFlow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppColors.appColorLightTextColor,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: CommonText(
-                text: code,
-                fontSize: 11.5,
-                weight: FontWeight.w700,
-                color: AppColors.appColorPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
