@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/configs/sp.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/guest_account_prompt.dart';
+import '../../rewards/price_alerts.dart';
 import '../controller/flight_search_service.dart';
 import '../model/booking_trip.dart';
 import '../model/flight_quote_model.dart';
@@ -221,6 +222,13 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             SpHeader(
               title: '${widget.from}  →  ${widget.to}',
               subtitle: _subtitle(),
+              trailing: TrackPriceButton(
+                from: widget.from,
+                to: widget.to,
+                departDate: _depart,
+                returnDate: _return,
+                adults: widget.party.adults,
+              ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 2, 16, 12),

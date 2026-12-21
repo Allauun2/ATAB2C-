@@ -12,6 +12,7 @@ import '../../../app/utils/session_validator.dart';
 import '../../auth/view/login_screen.dart';
 import '../../profile/view/user_profile_screen.dart';
 import '../../rewards/loyalty_screen.dart';
+import '../../rewards/price_alerts.dart';
 import '../../rewards/referral_screen.dart';
 import '../../rewards/wallet_screen.dart';
 import '../bnb/bottom_nav_view.dart';
@@ -241,6 +242,9 @@ class MoreTab extends StatelessWidget {
             const Divider(height: 1, color: Sp.line),
             _row(Icons.card_giftcard_rounded, 'referral.title'.tr,
                 () => Get.to(() => const ReferralScreen())),
+            const Divider(height: 1, color: Sp.line),
+            _row(Icons.notifications_active_outlined, 'alerts.title'.tr,
+                () => Get.to(() => const PriceAlertsScreen())),
           ],
         ),
       );
