@@ -16,6 +16,7 @@ import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/login_screen.dart';
 import '../model/booking_trip.dart';
 import '../views/flight_results.dart';
+import 'for_you.dart';
 import 'components/search_tabs/cityselection.dart';
 import 'travel_services_screen.dart';
 
@@ -420,6 +421,17 @@ class HomeTabState extends State<HomeTab> {
       return;
     }
     setState(() => _error = null);
+    RecentSearch.save(RecentSearch(
+      from: _from!.code,
+      fromName: _from!.name,
+      to: _to!.code,
+      toName: _to!.name,
+      depart: _depart,
+      back: _roundTrip ? _return : null,
+      adults: _adults,
+      children: _children,
+      infants: _infants,
+    ));
     Get.to(() => FlightResultsScreen(
           from: _from!.code,
           to: _to!.code,
@@ -458,6 +470,29 @@ class HomeTabState extends State<HomeTab> {
                     const SizedBox(height: 18),
                     _quickActions(),
                     const SizedBox(height: 22),
+                    Obx(() => ForYouSection(
+                          key: ValueKey(_dataController.myLoggedIn.value),
+                          onRoute: (from, to) {
+                            setState(() => _from = from == 'MGQ'
+                                ? const Place('MGQ', 'Mogadishu')
+                                : Place(from, from));
+                            setDestination(to, to);
+                          },
+                          onRecent: (r) {
+                            setState(() {
+                              _product = 0;
+                              _from = Place(r.from, r.fromName);
+                              _to = Place(r.to, r.toName);
+                              _depart = r.depart;
+                              _roundTrip = r.back != null;
+                              if (r.back != null) _return = r.back!;
+                              _adults = r.adults;
+                              _children = r.children;
+                              _infants = r.infants;
+                            });
+                            _search();
+                          },
+                        )),
                     _popularDestinations(),
                     const SizedBox(height: 22),
                     _offers(),
