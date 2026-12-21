@@ -17,6 +17,7 @@ import '../../auth/view/login_screen.dart';
 import '../model/booking_trip.dart';
 import '../views/flight_results.dart';
 import 'for_you.dart';
+import '../../../app/data/analytics.dart';
 import 'components/search_tabs/cityselection.dart';
 import 'travel_services_screen.dart';
 
@@ -421,6 +422,7 @@ class HomeTabState extends State<HomeTab> {
       return;
     }
     setState(() => _error = null);
+    Analytics.track('search', '${_from!.code}-${_to!.code}');
     RecentSearch.save(RecentSearch(
       from: _from!.code,
       fromName: _from!.name,

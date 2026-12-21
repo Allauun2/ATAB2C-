@@ -6,6 +6,7 @@ import '../../../app/configs/sp.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/guest_account_prompt.dart';
 import '../../rewards/price_alerts.dart';
+import '../../../app/data/analytics.dart';
 import '../controller/flight_search_service.dart';
 import '../model/booking_trip.dart';
 import '../model/flight_quote_model.dart';
@@ -190,6 +191,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
   /// and the flight is kept whatever they choose.
   Future<void> _select(QuotedFlight q) async {
     final trip = BookingTrip(selections: [q], party: widget.party);
+    Analytics.track('select_fare', '${widget.from}-${widget.to}');
     await showGuestAccountPrompt(context);
     if (!mounted) return;
     Get.to(() => PassengerDetailsScreen(trip: trip));
