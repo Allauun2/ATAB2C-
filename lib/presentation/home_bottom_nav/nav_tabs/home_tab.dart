@@ -44,6 +44,7 @@ class HomeTabState extends State<HomeTab> {
   final _scroll = ScrollController();
   final _content = Get.put(AppContentController());
   Worker? _popupWorker;
+  Worker? _pushWorker;
 
   int _product = 0; // 0 flights, 1 cargo
   bool _roundTrip = false;
@@ -73,12 +74,18 @@ class HomeTabState extends State<HomeTab> {
     _cargoDate = today;
     // A pop-up may come from the cache straight away or from the network later.
     _popupWorker = ever(_content.items, (_) => _showPopup());
+    _pushWorker = ever(_content.pending, (AppContentItem? item) {
+      if (item == null || !mounted) return;
+      _content.pending.value = null;
+      _openContent(item);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showPopup());
   }
 
   @override
   void dispose() {
     _popupWorker?.dispose();
+    _pushWorker?.dispose();
     _scroll.dispose();
     super.dispose();
   }

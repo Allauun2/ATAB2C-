@@ -48,6 +48,11 @@ class AppContentController extends GetxController {
 
   final items = <AppContentItem>[].obs;
 
+  /// Something outside the home screen (a push tap) asks it to open an item.
+  final pending = Rxn<AppContentItem>();
+
+  void open(AppContentItem item) => pending.value = item;
+
   List<AppContentItem> of(String placement) =>
       items.where((i) => i.placement == placement).toList();
 
