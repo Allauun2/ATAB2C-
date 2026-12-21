@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/configs/sp.dart';
+import '../../../app/data/app_content.dart';
 import '../../../app/data/data_controller.dart';
 import '../../../app/data/providers.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
@@ -40,6 +42,8 @@ class HomeTabState extends State<HomeTab> {
 
   final _dataController = Get.put(DataController());
   final _scroll = ScrollController();
+  final _content = Get.put(AppContentController());
+  Worker? _popupWorker;
 
   int _product = 0; // 0 flights, 1 cargo
   bool _roundTrip = false;
@@ -67,10 +71,14 @@ class HomeTabState extends State<HomeTab> {
     _depart = today;
     _return = today.add(const Duration(days: 3));
     _cargoDate = today;
+    // A pop-up may come from the cache straight away or from the network later.
+    _popupWorker = ever(_content.items, (_) => _showPopup());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showPopup());
   }
 
   @override
   void dispose() {
+    _popupWorker?.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -163,6 +171,222 @@ class HomeTabState extends State<HomeTab> {
         duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
   }
 
+  // ------------------------------------------------------ dynamic content
+
+  /// A route fills the search form; otherwise a link opens in the browser.
+  void _openContent(AppContentItem item) {
+    if (item.toAirport != null) {
+      if (item.fromAirport != null) {
+        _from = item.fromAirport == 'MGQ'
+            ? const Place('MGQ', 'Mogadishu')
+            : Place(item.fromAirport!, item.fromAirport!);
+      }
+      setDestination(item.toAirport!,
+          item.placement == 'destination' ? item.title : item.toAirport!);
+    } else if (item.linkUrl != null) {
+      launchUrl(Uri.parse(item.linkUrl!), mode: LaunchMode.externalApplication);
+    }
+  }
+
+  bool _popupOpen = false;
+
+  Future<void> _showPopup() async {
+    if (_popupOpen || !mounted || _content.of('popup').isEmpty) return;
+    _popupOpen = true;
+    final item = await _content.takeUnseenPopup();
+    if (item == null || !mounted) {
+      _popupOpen = false;
+      return;
+    }
+    final acts = item.toAirport != null || item.linkUrl != null;
+    await showDialog(
+      context: context,
+      builder: (dialog) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Sp.rXl)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (item.imageUrl != null)
+              AspectRatio(aspectRatio: 16 / 9, child: _contentImage(item.imageUrl!)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (item.badge != null) ...[
+                    SpTag(item.badge!),
+                    const SizedBox(height: 8),
+                  ],
+                  Text(item.title, style: Sp.h2),
+                  if (item.body != null) ...[
+                    const SizedBox(height: 6),
+                    Text(item.body!, style: Sp.body),
+                  ],
+                  const SizedBox(height: 18),
+                  SpButton(
+                    label: acts ? 'home.popupCta'.tr : 'home.close'.tr,
+                    height: 48,
+                    onPressed: () {
+                      Navigator.pop(dialog);
+                      if (acts) _openContent(item);
+                    },
+                  ),
+                  if (acts)
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog),
+                      child: Text('home.close'.tr,
+                          style: const TextStyle(color: Sp.muted)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    _popupOpen = false;
+  }
+
+  Widget _contentImage(String url) => Image.network(url,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) =>
+          Container(decoration: const BoxDecoration(gradient: Sp.sky)));
+
+  // FR-HOM: promotional banners, managed in the BackOffice.
+  Widget _banners() => Obx(() {
+        final banners = _content.of('banner');
+        if (banners.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 18),
+          child: SizedBox(
+            height: 150,
+            child: PageView.builder(
+              controller: PageController(viewportFraction: 0.9),
+              padEnds: banners.length == 1,
+              itemCount: banners.length,
+              itemBuilder: (_, i) => Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 18 : 6, right: 6),
+                child: _bannerCard(banners[i]),
+              ),
+            ),
+          ),
+        );
+      });
+
+  Widget _bannerCard(AppContentItem b) => GestureDetector(
+        onTap: () => _openContent(b),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Sp.rLg),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              b.imageUrl != null
+                  ? _contentImage(b.imageUrl!)
+                  : Container(decoration: const BoxDecoration(gradient: Sp.sky)),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xB30B1B3F)],
+                  ),
+                ),
+              ),
+              if (b.badge != null)
+                Positioned(top: 12, left: 12, child: SpTag(b.badge!)),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(b.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white)),
+                    if (b.body != null)
+                      Text(b.body!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 12.5, color: Colors.white70)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  // Special offers, managed in the BackOffice.
+  Widget _offers() => Obx(() {
+        final offers = _content.of('offer');
+        if (offers.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle('home.offers'.tr),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: offers.any((o) => o.imageUrl != null) ? 214 : 116,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  itemCount: offers.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, i) => _offerCard(offers[i]),
+                ),
+              ),
+            ],
+          ),
+        );
+      });
+
+  Widget _offerCard(AppContentItem o) => SizedBox(
+        width: 240,
+        child: SpCard(
+          padding: EdgeInsets.zero,
+          onTap: () => _openContent(o),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (o.imageUrl != null)
+                SizedBox(
+                    height: 98, width: double.infinity, child: _contentImage(o.imageUrl!)),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (o.badge != null) ...[
+                      SpTag(o.badge!),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(o.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Sp.h3),
+                    if (o.body != null)
+                      Text(o.body!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Sp.small),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
   // -------------------------------------------------------------- search
 
   void _search() {
@@ -223,11 +447,13 @@ class HomeTabState extends State<HomeTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _heroAndCard(),
+                    _banners(),
                     const SizedBox(height: 18),
                     _quickActions(),
                     const SizedBox(height: 22),
                     _popularDestinations(),
                     const SizedBox(height: 22),
+                    _offers(),
                     _airlines(),
                     const SizedBox(height: 22),
                     _payment(),
@@ -875,7 +1101,10 @@ class HomeTabState extends State<HomeTab> {
       );
 
   // FR-HOM-005
-  Widget _popularDestinations() => Column(
+  // Destinations set in the BackOffice replace the built-in list.
+  Widget _popularDestinations() => Obx(() {
+        final featured = _content.of('destination');
+        return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _sectionTitle('home.popular'.tr),
@@ -885,17 +1114,30 @@ class HomeTabState extends State<HomeTab> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              itemCount: GetProviders.popularDestinations.length,
+              itemCount: featured.isNotEmpty
+                  ? featured.length
+                  : GetProviders.popularDestinations.length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (_, i) {
+                if (featured.isNotEmpty) {
+                  final d = featured[i];
+                  return GestureDetector(
+                    onTap: () => _openContent(d),
+                    child: _destinationCard(d.toAirport!, d.title, i,
+                        imageUrl: d.imageUrl, note: d.badge ?? d.body),
+                  );
+                }
                 final d = GetProviders.popularDestinations[i];
-                return _destinationCard(
-                    d['code'] as String, d['city'] as String, i);
+                return GestureDetector(
+                  onTap: () => setDestination(d['code']!, d['city']!),
+                  child: _destinationCard(d['code']!, d['city']!, i),
+                );
               },
             ),
           ),
         ],
       );
+      });
 
   static const _tints = [
     Color(0xFFE8F0FF),
@@ -905,16 +1147,31 @@ class HomeTabState extends State<HomeTab> {
     Color(0xFFE9F4FD),
   ];
 
-  Widget _destinationCard(String code, String city, int i) => GestureDetector(
-        onTap: () => setDestination(code, city),
-        child: Container(
+  Widget _destinationCard(String code, String city, int i,
+          {String? imageUrl, String? note}) =>
+      Container(
           width: 148,
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: _tints[i % _tints.length],
             borderRadius: BorderRadius.circular(Sp.rLg),
           ),
           child: Stack(
             children: [
+              if (imageUrl != null) ...[
+                Positioned.fill(child: _contentImage(imageUrl)),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Color(0xCC0B1B3F)],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               Positioned(
                 top: 2,
                 left: 10,
@@ -922,7 +1179,8 @@ class HomeTabState extends State<HomeTab> {
                     style: TextStyle(
                         fontSize: 42,
                         fontWeight: FontWeight.w800,
-                        color: Sp.ink.withOpacity(0.10))),
+                        color: (imageUrl != null ? Colors.white : Sp.ink)
+                            .withOpacity(imageUrl != null ? 0.35 : 0.10))),
               ),
               Positioned(
                 left: 14,
@@ -934,18 +1192,22 @@ class HomeTabState extends State<HomeTab> {
                     Text(city,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Sp.ink)),
+                            color: imageUrl != null ? Colors.white : Sp.ink)),
                     const SizedBox(height: 2),
-                    Text('home.fromMogadishu'.tr, style: Sp.small),
+                    Text(note ?? 'home.fromMogadishu'.tr,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: imageUrl != null
+                            ? const TextStyle(fontSize: 12.5, color: Colors.white70)
+                            : Sp.small),
                   ],
                 ),
               ),
             ],
           ),
-        ),
       );
 
   // FR-HOM-006
