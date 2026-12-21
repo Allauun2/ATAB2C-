@@ -24,6 +24,7 @@ class FlightBookingController extends GetxController {
     required int paymentTypeId,
     required List<Map<String, dynamic>> passengers,
     String? evcNumber,
+    String? promoCode,
   }) async {
     isLoading.value = true;
     try {
@@ -62,6 +63,7 @@ class FlightBookingController extends GetxController {
           'microSiteClientId': 2,
           'passengers': passengers,
           if (evcNumber != null) 'paymentParams': {'phoneNumber': evcNumber},
+          if (promoCode != null) 'promoCode': promoCode,
         }),
       );
 
@@ -77,7 +79,9 @@ class FlightBookingController extends GetxController {
               status: '${data['status']}',
               trip: trip,
               passengerCount: passengers.length,
-              paidAmount: trip.total,
+              // The API's total, so a promo discount shows as paid.
+              paidAmount:
+                  double.tryParse('${data['totalAmount']}') ?? trip.total,
               method: evcNumber == null ? null : 'payment.evcPlus'.tr,
             ));
         return true;

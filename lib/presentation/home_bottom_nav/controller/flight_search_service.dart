@@ -101,6 +101,27 @@ class FlightSearchService {
       ..pricedTax = sum('taxesAmount');
   }
 
+  /// Checks a promo code against the priced trip. Returns the discount in
+  /// USD, or throws [PromoRefused] with the API's reason for the customer.
+  static Future<double> validatePromo(BookingTrip trip, String code) async {
+    final res = await http.post(
+      Uri.parse('${baseURL}api/Promo/validate'),
+      headers: await _headers(),
+      body: json.encode({
+        'code': code,
+        'flightIds': [for (final f in trip.flightSelection) f['flightId']],
+      }),
+    );
+    dynamic data;
+    try {
+      data = json.decode(res.body);
+    } catch (_) {}
+    if (res.statusCode == 200 && data is Map) {
+      return double.tryParse('${data['discount']}') ?? 0;
+    }
+    throw PromoRefused(data is Map ? '${data['error'] ?? ''}' : '');
+  }
+
   static List<Country>? _countries;
 
   static Future<List<Country>> countries() async {
@@ -120,4 +141,10 @@ class FlightSearchService {
       ..sort((a, b) => a.name.compareTo(b.name));
     return _countries = list;
   }
+}
+
+/// A promo code the API would not accept; [message] is its reason (may be empty).
+class PromoRefused implements Exception {
+  PromoRefused(this.message);
+  final String message;
 }
