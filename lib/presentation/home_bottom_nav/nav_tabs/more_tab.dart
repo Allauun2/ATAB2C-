@@ -11,6 +11,7 @@ import '../../../app/utils/guest.dart';
 import '../../../app/utils/session_validator.dart';
 import '../../auth/view/login_screen.dart';
 import '../../profile/view/user_profile_screen.dart';
+import '../../rewards/wallet_screen.dart';
 import '../bnb/bottom_nav_view.dart';
 import 'about_screen.dart';
 import 'travel_services_screen.dart';
@@ -50,6 +51,12 @@ class MoreTab extends StatelessWidget {
                       ? _account(context, data)
                       : _guest(context)),
                   const SizedBox(height: 12),
+                  Obx(() => data.myLoggedIn.value
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _rewards(),
+                        )
+                      : const SizedBox.shrink()),
                   SpCard(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
@@ -215,6 +222,17 @@ class MoreTab extends StatelessWidget {
               style: SpButtonStyle.green,
               onPressed: () => SpSupport.sheet(context),
             ),
+          ],
+        ),
+      );
+
+  /// Wallet and, later, loyalty and referral: signed-in customers only.
+  Widget _rewards() => SpCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          children: [
+            _row(Icons.account_balance_wallet_outlined, 'wallet.title'.tr,
+                () => Get.to(() => const WalletScreen())),
           ],
         ),
       );
