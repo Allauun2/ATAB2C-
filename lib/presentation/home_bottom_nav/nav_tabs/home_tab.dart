@@ -49,6 +49,7 @@ class HomeTabState extends State<HomeTab> {
   Worker? _pushWorker;
 
   int _product = 0; // 0 flights, 1 cargo
+  int _searchCount = 0; // reloads "For you" after each search
   bool _roundTrip = false;
 
   // Mogadishu is where nearly every SafarPlus journey starts (FR-HOM-005).
@@ -433,7 +434,9 @@ class HomeTabState extends State<HomeTab> {
       adults: _adults,
       children: _children,
       infants: _infants,
-    ));
+    )).then((_) {
+      if (mounted) setState(() => _searchCount++);
+    });
     Get.to(() => FlightResultsScreen(
           from: _from!.code,
           to: _to!.code,
@@ -473,7 +476,7 @@ class HomeTabState extends State<HomeTab> {
                     _quickActions(),
                     const SizedBox(height: 22),
                     Obx(() => ForYouSection(
-                          key: ValueKey(_dataController.myLoggedIn.value),
+                          key: ValueKey('${_dataController.myLoggedIn.value}-$_searchCount'),
                           onRoute: (from, to) {
                             setState(() => _from = from == 'MGQ'
                                 ? const Place('MGQ', 'Mogadishu')

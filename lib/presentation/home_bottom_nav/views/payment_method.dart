@@ -11,6 +11,7 @@ import '../controller/flight_booking_controller.dart';
 import '../controller/flight_search_service.dart';
 import '../../../app/data/data_controller.dart';
 import '../../rewards/wallet_screen.dart';
+import '../../../app/data/currency.dart';
 import '../model/booking_trip.dart';
 import 'passenger_details.dart';
 
@@ -199,6 +200,11 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
             _row('wallet.used'.tr, "-\$${_money(_walletUse)}"),
           const Divider(height: 20, color: Sp.line),
           _row('passenger.total'.tr, "\$${_money(_toPay)}", strong: true),
+          if (!Money.isUsd)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('currency.payNote'.trParams({'amount': Money.show(_toPay)}), style: Sp.small),
+            ),
         ],
       ),
     );

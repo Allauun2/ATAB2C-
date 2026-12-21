@@ -1,3 +1,4 @@
+import '../../data/currency.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -464,8 +465,8 @@ class ResultCard extends StatelessWidget {
   final String? buttonLabel;
   final bool selected;
 
-  static String money(dynamic v) =>
-      '\$${NumberFormat('#,##0.00').format(double.tryParse('$v') ?? 0)}';
+  /// In the customer's display currency (payment is still USD).
+  static String money(dynamic v) => Money.show(double.tryParse('$v') ?? 0);
 
   @override
   Widget build(BuildContext context) {

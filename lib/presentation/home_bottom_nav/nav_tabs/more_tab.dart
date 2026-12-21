@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/configs/sp.dart';
+import '../../../app/data/currency.dart';
 import '../../../app/data/data_controller.dart';
 import '../../../app/localization/language_service.dart';
 import '../../../app/utils/auth_session.dart';
@@ -102,6 +103,17 @@ class MoreTab extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                                 color: Sp.blue),
                           ),
+                        ),
+                        const Divider(height: 1, color: Sp.line),
+                        _row(
+                          Icons.payments_outlined,
+                          'currency.title'.tr,
+                          () => _pickCurrency(context),
+                          trailing: Text(Money.code,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Sp.blue)),
                         ),
                         Obx(() => data.myLoggedIn.value
                             ? Column(
@@ -281,6 +293,42 @@ class MoreTab extends StatelessWidget {
           ),
         ),
       );
+
+  /// Display currency; payment stays in USD.
+  void _pickCurrency(BuildContext context) {
+    Widget option(Map? c) {
+      final code = c == null ? 'USD' : '${c['code']}';
+      return ListTile(
+        title: Text(c == null ? 'US dollar' : '${c['name']}'),
+        subtitle: c == null ? null : Text('1 USD = ${c['ratePerUsd']} $code'),
+        leading: Text(code, style: Sp.h3),
+        trailing: Money.code == code ? const Icon(Icons.check_rounded, color: Sp.blue) : null,
+        onTap: () async {
+          await Money.use(c);
+          if (context.mounted) Navigator.pop(context);
+          Get.forceAppUpdate();
+        },
+      );
+    }
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('currency.hint'.tr, style: Sp.small),
+            ),
+            option(null),
+            for (final c in Money.available) option(c),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _soon(BuildContext context, String what) {
     showModalBottomSheet(
