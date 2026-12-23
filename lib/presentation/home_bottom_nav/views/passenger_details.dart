@@ -3,7 +3,7 @@ import 'package:travel_app/app/configs/sp.dart';
 import 'package:travel_app/app/utils/custom_widgets/sp_widgets.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
-import 'package:intl_phone_number_input/intl_phone_number_input.dart';
+import 'package:intl_phone_number_input/intl_phone_number_input.dart' hide Country;
 import 'package:travel_app/app/configs/app_colors.dart';
 import 'package:travel_app/app/utils/custom_widgets/common_text.dart';
 import 'package:travel_app/app/utils/custom_widgets/custom_textfield.dart';
