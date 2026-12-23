@@ -5,6 +5,9 @@ import 'package:intl/intl.dart';
 import '../../../app/configs/sp.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/guest_account_prompt.dart';
+import '../../rewards/price_alerts.dart';
+import '../../../app/data/analytics.dart';
+import '../../../app/data/currency.dart';
 import '../controller/flight_search_service.dart';
 import '../model/booking_trip.dart';
 import '../model/flight_quote_model.dart';
@@ -189,6 +192,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
   /// and the flight is kept whatever they choose.
   Future<void> _select(QuotedFlight q) async {
     final trip = BookingTrip(selections: [q], party: widget.party);
+    Analytics.track('select_fare', '${widget.from}-${widget.to}');
     await showGuestAccountPrompt(context);
     if (!mounted) return;
     Get.to(() => PassengerDetailsScreen(trip: trip));
@@ -221,6 +225,13 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
             SpHeader(
               title: '${widget.from}  →  ${widget.to}',
               subtitle: _subtitle(),
+              trailing: TrackPriceButton(
+                from: widget.from,
+                to: widget.to,
+                departDate: _depart,
+                returnDate: _return,
+                adults: widget.party.adults,
+              ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 2, 16, 12),
@@ -638,7 +649,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                               const SizedBox(width: 10),
                               Expanded(child: Text(a, style: Sp.h3)),
                               Text(
-                                  "${'results.from'.tr} \$${lowest[a]!.toStringAsFixed(0)}",
+                                  "${'results.from'.tr} ${Money.show(lowest[a]!, decimals: 0)}",
                                   style: Sp.small),
                             ],
                           ),
@@ -805,7 +816,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                     children: [
                       Text('results.from'.tr, style: Sp.small),
                       const SizedBox(width: 6),
-                      Text('\$${f.price.toStringAsFixed(0)}',
+                      Text(Money.show(f.price, decimals: 0),
                           style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w800,
@@ -945,7 +956,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(_fareName(chosen), style: Sp.h3)),
-                  Text('\$${chosen.total.toStringAsFixed(2)}',
+                  Text(Money.show(chosen.total),
                       style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -960,7 +971,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
               _fareRow('results.cabin'.tr, _fareName(chosen)),
               _fareRow('results.taxes'.tr,
                   chosen.tax > 0
-                      ? '\$${chosen.tax.toStringAsFixed(2)}'
+                      ? Money.show(chosen.tax)
                       : 'results.included'.tr),
               const SizedBox(height: 6),
               // The airline's change, refund and no-show fees are not in the
@@ -969,7 +980,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
               const SizedBox(height: 12),
               SpButton(
                 label:
-                    '${'results.selectFor'.tr} \$${chosen.total.toStringAsFixed(0)}',
+                    '${'results.selectFor'.tr} ${Money.show(chosen.total, decimals: 0)}',
                 style: SpButtonStyle.green,
                 onPressed: () => _select(chosen),
               ),
@@ -998,7 +1009,7 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
                       fontWeight: FontWeight.w600,
                       color: on ? Colors.white70 : Sp.muted)),
               const SizedBox(height: 2),
-              Text('\$${q.total.toStringAsFixed(0)}',
+              Text(Money.show(q.total, decimals: 0),
                   style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,

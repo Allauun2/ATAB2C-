@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:travel_app/app/configs/app_colors.dart';
+import 'package:travel_app/app/data/analytics.dart';
+import 'package:travel_app/app/data/currency.dart';
+import 'package:travel_app/app/data/push.dart';
 import 'package:travel_app/app/localization/app_translations.dart';
 import 'package:travel_app/app/localization/language_service.dart';
 import 'package:travel_app/app/utils/app_identity.dart';
@@ -19,8 +22,11 @@ void main() async {
   ]);
   await AppIdentity.install();
   var locale = await LanguageService.savedLocale();
+  Money.init();
   AppUpdate.watchResume();
   runApp(MyApp(locale: locale));
+  Push.init();
+  Analytics.track('app_open');
 }
 
 

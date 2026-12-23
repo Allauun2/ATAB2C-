@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'push.dart';
+
 class DataController extends GetxController {
   RxInt myID = 1.obs;
   RxString myEmail = ''.obs;
@@ -38,5 +40,12 @@ class DataController extends GetxController {
     myRoleSupportID.value = _roleSupportID;
 
     update();
+    // Sign-in and sign-out both reload this: move push to the new account.
+    if (_token != _pushedFor) {
+      _pushedFor = _token;
+      Push.register();
+    }
   }
+
+  String? _pushedFor;
 }

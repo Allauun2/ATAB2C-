@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/configs/sp.dart';
+import '../../../app/data/currency.dart';
 import '../../../app/data/data_controller.dart';
 import '../../../app/localization/language_service.dart';
 import '../../../app/utils/auth_session.dart';
@@ -11,6 +12,10 @@ import '../../../app/utils/guest.dart';
 import '../../../app/utils/session_validator.dart';
 import '../../auth/view/login_screen.dart';
 import '../../profile/view/user_profile_screen.dart';
+import '../../rewards/loyalty_screen.dart';
+import '../../rewards/price_alerts.dart';
+import '../../rewards/referral_screen.dart';
+import '../../rewards/wallet_screen.dart';
 import '../bnb/bottom_nav_view.dart';
 import 'about_screen.dart';
 import 'travel_services_screen.dart';
@@ -50,6 +55,12 @@ class MoreTab extends StatelessWidget {
                       ? _account(context, data)
                       : _guest(context)),
                   const SizedBox(height: 12),
+                  Obx(() => data.myLoggedIn.value
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _rewards(),
+                        )
+                      : const SizedBox.shrink()),
                   SpCard(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
@@ -92,6 +103,17 @@ class MoreTab extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                                 color: Sp.blue),
                           ),
+                        ),
+                        const Divider(height: 1, color: Sp.line),
+                        _row(
+                          Icons.payments_outlined,
+                          'currency.title'.tr,
+                          () => _pickCurrency(context),
+                          trailing: Text(Money.code,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: Sp.blue)),
                         ),
                         Obx(() => data.myLoggedIn.value
                             ? Column(
@@ -219,6 +241,26 @@ class MoreTab extends StatelessWidget {
         ),
       );
 
+  /// Wallet and, later, loyalty and referral: signed-in customers only.
+  Widget _rewards() => SpCard(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          children: [
+            _row(Icons.account_balance_wallet_outlined, 'wallet.title'.tr,
+                () => Get.to(() => const WalletScreen())),
+            const Divider(height: 1, color: Sp.line),
+            _row(Icons.workspace_premium_outlined, 'loyalty.title'.tr,
+                () => Get.to(() => const LoyaltyScreen())),
+            const Divider(height: 1, color: Sp.line),
+            _row(Icons.card_giftcard_rounded, 'referral.title'.tr,
+                () => Get.to(() => const ReferralScreen())),
+            const Divider(height: 1, color: Sp.line),
+            _row(Icons.notifications_active_outlined, 'alerts.title'.tr,
+                () => Get.to(() => const PriceAlertsScreen())),
+          ],
+        ),
+      );
+
   Widget _row(IconData icon, String label, VoidCallback onTap,
           {Widget? trailing, bool soon = false}) =>
       InkWell(
@@ -251,6 +293,42 @@ class MoreTab extends StatelessWidget {
           ),
         ),
       );
+
+  /// Display currency; payment stays in USD.
+  void _pickCurrency(BuildContext context) {
+    Widget option(Map? c) {
+      final code = c == null ? 'USD' : '${c['code']}';
+      return ListTile(
+        title: Text(c == null ? 'US dollar' : '${c['name']}'),
+        subtitle: c == null ? null : Text('1 USD = ${c['ratePerUsd']} $code'),
+        leading: Text(code, style: Sp.h3),
+        trailing: Money.code == code ? const Icon(Icons.check_rounded, color: Sp.blue) : null,
+        onTap: () async {
+          await Money.use(c);
+          if (context.mounted) Navigator.pop(context);
+          Get.forceAppUpdate();
+        },
+      );
+    }
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('currency.hint'.tr, style: Sp.small),
+            ),
+            option(null),
+            for (final c in Money.available) option(c),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _soon(BuildContext context, String what) {
     showModalBottomSheet(

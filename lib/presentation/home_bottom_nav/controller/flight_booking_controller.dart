@@ -25,6 +25,7 @@ class FlightBookingController extends GetxController {
     required List<Map<String, dynamic>> passengers,
     String? evcNumber,
     String? promoCode,
+    bool useWallet = false,
   }) async {
     isLoading.value = true;
     try {
@@ -64,6 +65,7 @@ class FlightBookingController extends GetxController {
           'passengers': passengers,
           if (evcNumber != null) 'paymentParams': {'phoneNumber': evcNumber},
           if (promoCode != null) 'promoCode': promoCode,
+          if (useWallet) 'useWallet': true,
         }),
       );
 

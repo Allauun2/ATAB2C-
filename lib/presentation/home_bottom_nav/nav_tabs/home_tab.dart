@@ -16,6 +16,8 @@ import '../../../app/utils/custom_widgets/sp_widgets.dart';
 import '../../auth/view/login_screen.dart';
 import '../model/booking_trip.dart';
 import '../views/flight_results.dart';
+import 'for_you.dart';
+import '../../../app/data/analytics.dart';
 import 'components/search_tabs/cityselection.dart';
 import 'travel_services_screen.dart';
 
@@ -44,8 +46,10 @@ class HomeTabState extends State<HomeTab> {
   final _scroll = ScrollController();
   final _content = Get.put(AppContentController());
   Worker? _popupWorker;
+  Worker? _pushWorker;
 
   int _product = 0; // 0 flights, 1 cargo
+  int _searchCount = 0; // reloads "For you" after each search
   bool _roundTrip = false;
 
   // Mogadishu is where nearly every SafarPlus journey starts (FR-HOM-005).
@@ -73,12 +77,18 @@ class HomeTabState extends State<HomeTab> {
     _cargoDate = today;
     // A pop-up may come from the cache straight away or from the network later.
     _popupWorker = ever(_content.items, (_) => _showPopup());
+    _pushWorker = ever(_content.pending, (AppContentItem? item) {
+      if (item == null || !mounted) return;
+      _content.pending.value = null;
+      _openContent(item);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _showPopup());
   }
 
   @override
   void dispose() {
     _popupWorker?.dispose();
+    _pushWorker?.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -413,6 +423,20 @@ class HomeTabState extends State<HomeTab> {
       return;
     }
     setState(() => _error = null);
+    Analytics.track('search', '${_from!.code}-${_to!.code}');
+    RecentSearch.save(RecentSearch(
+      from: _from!.code,
+      fromName: _from!.name,
+      to: _to!.code,
+      toName: _to!.name,
+      depart: _depart,
+      back: _roundTrip ? _return : null,
+      adults: _adults,
+      children: _children,
+      infants: _infants,
+    )).then((_) {
+      if (mounted) setState(() => _searchCount++);
+    });
     Get.to(() => FlightResultsScreen(
           from: _from!.code,
           to: _to!.code,
@@ -451,6 +475,29 @@ class HomeTabState extends State<HomeTab> {
                     const SizedBox(height: 18),
                     _quickActions(),
                     const SizedBox(height: 22),
+                    Obx(() => ForYouSection(
+                          key: ValueKey('${_dataController.myLoggedIn.value}-$_searchCount'),
+                          onRoute: (from, to) {
+                            setState(() => _from = from == 'MGQ'
+                                ? const Place('MGQ', 'Mogadishu')
+                                : Place(from, from));
+                            setDestination(to, to);
+                          },
+                          onRecent: (r) {
+                            setState(() {
+                              _product = 0;
+                              _from = Place(r.from, r.fromName);
+                              _to = Place(r.to, r.toName);
+                              _depart = r.depart;
+                              _roundTrip = r.back != null;
+                              if (r.back != null) _return = r.back!;
+                              _adults = r.adults;
+                              _children = r.children;
+                              _infants = r.infants;
+                            });
+                            _search();
+                          },
+                        )),
                     _popularDestinations(),
                     const SizedBox(height: 22),
                     _offers(),

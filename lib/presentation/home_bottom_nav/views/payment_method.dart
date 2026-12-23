@@ -9,6 +9,9 @@ import 'package:travel_app/app/utils/custom_widgets/sp_widgets.dart';
 import '../../../app/utils/custom_widgets/common_text.dart';
 import '../controller/flight_booking_controller.dart';
 import '../controller/flight_search_service.dart';
+import '../../../app/data/data_controller.dart';
+import '../../rewards/wallet_screen.dart';
+import '../../../app/data/currency.dart';
 import '../model/booking_trip.dart';
 import 'passenger_details.dart';
 
@@ -46,7 +49,28 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
   bool _checkingPromo = false;
   String? _promoError;
 
-  double get _toPay => widget.trip.total - _discount;
+  /// Wallet balance (signed-in customers) and whether to spend it here.
+  double _walletBalance = 0;
+  bool _useWallet = false;
+
+  /// What the wallet covers: the API always leaves at least 1 USD to pay by EVC.
+  double get _walletUse {
+    if (!_useWallet) return 0;
+    final left = widget.trip.total - _discount - 1;
+    return left <= 0 ? 0 : (_walletBalance < left ? _walletBalance : left);
+  }
+
+  double get _toPay => widget.trip.total - _discount - _walletUse;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Get.put(DataController()).myLoggedIn.value) {
+      WalletScreen.balance().then((b) {
+        if (mounted) setState(() => _walletBalance = b);
+      });
+    }
+  }
 
   static String _money(num v) => NumberFormat('#,##0.00').format(v);
 
@@ -89,6 +113,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       passengers: widget.passengers,
       evcNumber: '252$phone',
       promoCode: _promoCode,
+      useWallet: _walletUse > 0,
     );
     // A changed fare updates trip.total; redraw so the new amount shows.
     if (mounted) setState(() {});
@@ -129,6 +154,10 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                               const SizedBox(height: 12),
                               _promoCard(),
                               const SizedBox(height: 12),
+                              if (_walletBalance > 0) ...[
+                                _walletCard(),
+                                const SizedBox(height: 12),
+                              ],
                               _methodCard(),
                             ],
                           ),
@@ -167,8 +196,15 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
           if (_promoCode != null)
             _row("${'promo.discount'.tr} ($_promoCode)",
                 "-\$${_money(_discount)}"),
+          if (_walletUse > 0)
+            _row('wallet.used'.tr, "-\$${_money(_walletUse)}"),
           const Divider(height: 20, color: Sp.line),
           _row('passenger.total'.tr, "\$${_money(_toPay)}", strong: true),
+          if (!Money.isUsd)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('currency.payNote'.trParams({'amount': Money.show(_toPay)}), style: Sp.small),
+            ),
         ],
       ),
     );
@@ -258,6 +294,31 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                   ),
                 ],
               ),
+          ],
+        ),
+      );
+
+  Widget _walletCard() => SpCard(
+        child: Row(
+          children: [
+            const SpIconTile(Icons.account_balance_wallet_outlined, size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('wallet.useTitle'.tr, style: Sp.h3),
+                  Text(
+                      'wallet.available'
+                          .trParams({'amount': '\$${_money(_walletBalance)}'}),
+                      style: Sp.small),
+                ],
+              ),
+            ),
+            Switch(
+              value: _useWallet,
+              onChanged: (v) => setState(() => _useWallet = v),
+            ),
           ],
         ),
       );
