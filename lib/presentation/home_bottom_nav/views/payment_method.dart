@@ -8,6 +8,7 @@ import 'package:travel_app/app/utils/custom_widgets/sp_widgets.dart';
 
 import '../../../app/utils/custom_widgets/common_text.dart';
 import '../controller/flight_booking_controller.dart';
+import '../controller/flight_search_service.dart';
 import '../model/booking_trip.dart';
 import 'passenger_details.dart';
 
@@ -37,12 +38,22 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       Get.put(FlightBookingController());
   final _formKey = GlobalKey<FormState>();
   final _evc = TextEditingController();
+  final _promo = TextEditingController();
+
+  /// The applied promo code and what it takes off; null when none.
+  String? _promoCode;
+  double _discount = 0;
+  bool _checkingPromo = false;
+  String? _promoError;
+
+  double get _toPay => widget.trip.total - _discount;
 
   static String _money(num v) => NumberFormat('#,##0.00').format(v);
 
   @override
   void dispose() {
     _evc.dispose();
+    _promo.dispose();
     super.dispose();
   }
 
@@ -55,7 +66,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       builder: (ctx) => AlertDialog(
         title: Text('payment.confirmTitle'.tr),
         content: Text('payment.confirmBody'.trParams({
-          'amount': '\$${_money(widget.trip.total)}',
+          'amount': '\$${_money(_toPay)}',
           'count': '${widget.passengers.length}',
           'phone': '+252 $phone',
         })),
@@ -77,6 +88,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
       paymentTypeId: _evcPaymentTypeId,
       passengers: widget.passengers,
       evcNumber: '252$phone',
+      promoCode: _promoCode,
     );
     // A changed fare updates trip.total; redraw so the new amount shows.
     if (mounted) setState(() {});
@@ -115,6 +127,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
                               const SizedBox(height: 12),
                               _breakdownCard(),
                               const SizedBox(height: 12),
+                              _promoCard(),
+                              const SizedBox(height: 12),
                               _methodCard(),
                             ],
                           ),
@@ -128,7 +142,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               : FareBar(
                   trip: widget.trip,
                   buttonLabel:
-                      "${'payment.pay'.tr} \$${_money(widget.trip.total)}",
+                      "${'payment.pay'.tr} \$${_money(_toPay)}",
                   onPressed: _confirm,
                 ),
         ),
@@ -150,13 +164,103 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               "${seats == 1 ? 'results.passenger'.tr : 'results.passengers'.tr}",
               "\$${_money(widget.trip.fare)}"),
           _row('passenger.taxesAndFees'.tr, "\$${_money(widget.trip.tax)}"),
+          if (_promoCode != null)
+            _row("${'promo.discount'.tr} ($_promoCode)",
+                "-\$${_money(_discount)}"),
           const Divider(height: 20, color: Sp.line),
-          _row('passenger.total'.tr, "\$${_money(widget.trip.total)}",
-              strong: true),
+          _row('passenger.total'.tr, "\$${_money(_toPay)}", strong: true),
         ],
       ),
     );
   }
+
+  Future<void> _applyPromo() async {
+    final code = _promo.text.trim().toUpperCase();
+    if (code.isEmpty) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _checkingPromo = true;
+      _promoError = null;
+    });
+    try {
+      // The code is checked against the price the booking will use.
+      await FlightSearchService.priceTrip(widget.trip);
+      final discount = await FlightSearchService.validatePromo(widget.trip, code);
+      setState(() {
+        _promoCode = code;
+        _discount = discount;
+      });
+    } on PromoRefused catch (e) {
+      setState(() => _promoError =
+          e.message.isNotEmpty ? e.message : 'promo.invalid'.tr);
+    } catch (_) {
+      setState(() => _promoError = 'common.error'.tr);
+    } finally {
+      if (mounted) setState(() => _checkingPromo = false);
+    }
+  }
+
+  void _dropPromo() => setState(() {
+        _promoCode = null;
+        _discount = 0;
+        _promo.text = '';
+      });
+
+  Widget _promoCard() => SpCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('promo.title'.tr, style: Sp.h2),
+            const SizedBox(height: 10),
+            if (_promoCode != null)
+              Row(
+                children: [
+                  const Icon(Icons.local_offer_rounded, color: Sp.green, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                        'promo.applied'.trParams(
+                            {'code': _promoCode!, 'amount': '\$${_money(_discount)}'}),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, color: Sp.green)),
+                  ),
+                  TextButton(
+                      onPressed: _dropPromo, child: Text('promo.remove'.tr)),
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _promo,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _applyPromo(),
+                      decoration: InputDecoration(
+                        hintText: 'promo.hint'.tr,
+                        errorText: _promoError,
+                        errorMaxLines: 2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 104,
+                    child: SpButton(
+                      label: 'promo.apply'.tr,
+                      height: 48,
+                      style: SpButtonStyle.outline,
+                      busy: _checkingPromo,
+                      onPressed: _checkingPromo ? null : _applyPromo,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      );
 
   Widget _row(String label, String value, {bool strong = false}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
