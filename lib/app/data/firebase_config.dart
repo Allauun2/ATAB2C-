@@ -9,14 +9,14 @@ import 'package:flutter/foundation.dart';
 /// the project exists, or run `flutterfire configure` and copy the values
 /// across. While they are empty the app simply does not register for push.
 class FirebaseConfig {
-  static const projectId = '';
-  static const messagingSenderId = '';
+  static const projectId = 'safarplus-515516';
+  static const messagingSenderId = '930604107418';
 
-  static const androidApiKey = '';
-  static const androidAppId = '';
+  static const androidApiKey = 'AIzaSyBfs0Fq3wWjylDZvewbhH8VhpJ3sxZ53j8';
+  static const androidAppId = '1:930604107418:android:d656056653b22a425fc123';
 
-  static const iosApiKey = '';
-  static const iosAppId = '';
+  static const iosApiKey = 'AIzaSyBtqB3qUEarui1hR2EwAH2EMvFGseNQDyQ';
+  static const iosAppId = '1:930604107418:ios:e81434bd8749b0095fc123';
   static const iosBundleId = 'so.safarplus.app';
 
   static FirebaseOptions? get current {
