@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../presentation/booking_history/view/manage_booking_screen.dart';
 import '../localization/language_service.dart';
@@ -22,8 +23,36 @@ import 'firebase_config.dart';
 class Push {
   static bool _ready = false;
   static String? _token;
+  static const _offersKey = 'pushOffers';
+
+  /// Whether the customer agreed to receive offers. Off until they turn it on;
+  /// booking updates and price alerts are sent either way.
+  static final RxBool offers = false.obs;
+
+  /// Saves the offers choice here and on the server. Returns the translation
+  /// key of the problem, or null when saved; on a problem nothing changes.
+  static Future<String?> setOffers(bool on) async {
+    if (!_ready) return 'offers.failed';
+    if (on) {
+      try {
+        final p = await FirebaseMessaging.instance.requestPermission();
+        if (p.authorizationStatus == AuthorizationStatus.denied) return 'offers.blocked';
+      } catch (_) {
+        return 'offers.failed';
+      }
+    }
+    final before = offers.value;
+    offers.value = on;
+    if (!await register()) {
+      offers.value = before;
+      return 'offers.failed';
+    }
+    await (await SharedPreferences.getInstance()).setBool(_offersKey, on);
+    return null;
+  }
 
   static Future<void> init() async {
+    offers.value = (await SharedPreferences.getInstance()).getBool(_offersKey) ?? false;
     final options = FirebaseConfig.current;
     if (options == null || _ready) return;
     try {
@@ -46,13 +75,14 @@ class Push {
   }
 
   /// Links this install to whoever is signed in now (or to nobody).
-  static Future<void> register() async {
-    if (!_ready) return;
+  /// True when the server has saved it.
+  static Future<bool> register() async {
+    if (!_ready) return false;
     try {
       _token ??= await FirebaseMessaging.instance.getToken();
-      if (_token == null) return;
+      if (_token == null) return false;
       final dc = Get.put(DataController());
-      await http.post(
+      final res = await http.post(
         Uri.parse('${baseURL}api/Push/register'),
         headers: {
           'Content-Type': 'application/json',
@@ -62,10 +92,13 @@ class Push {
           'token': _token,
           'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
           'language': LanguageService.isSomali ? 'so' : 'en',
+          'offers': offers.value,
         }),
       );
+      return res.statusCode == 200;
     } catch (e) {
       debugPrint('Push register failed: $e');
+      return false;
     }
   }
 

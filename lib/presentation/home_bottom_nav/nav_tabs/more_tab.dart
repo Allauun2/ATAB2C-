@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../app/configs/sp.dart';
 import '../../../app/data/currency.dart';
 import '../../../app/data/data_controller.dart';
+import '../../../app/data/push.dart';
 import '../../../app/localization/language_service.dart';
 import '../../../app/utils/auth_session.dart';
 import '../../../app/utils/custom_widgets/sp_widgets.dart';
@@ -115,6 +116,8 @@ class MoreTab extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                   color: Sp.blue)),
                         ),
+                        const Divider(height: 1, color: Sp.line),
+                        _offers(),
                         Obx(() => data.myLoggedIn.value
                             ? Column(
                                 children: [
@@ -291,6 +294,40 @@ class MoreTab extends StatelessWidget {
               const Icon(Icons.chevron_right_rounded, color: Sp.muted),
             ],
           ),
+        ),
+      );
+
+  /// Consent for offers by push notification, off until turned on.
+  Widget _offers() => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          children: [
+            const SpIconTile(Icons.local_offer_outlined, size: 36),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('offers.title'.tr, style: Sp.h3),
+                  Text('offers.body'.tr, style: Sp.small),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Obx(() => Switch(
+                  value: Push.offers.value,
+                  activeColor: Sp.blue,
+                  onChanged: (on) async {
+                    final problem = await Push.setOffers(on);
+                    if (problem != null) {
+                      Get.snackbar('offers.title'.tr, problem.tr,
+                          snackPosition: SnackPosition.BOTTOM,
+                          margin: const EdgeInsets.all(12),
+                          backgroundColor: Colors.white);
+                    }
+                  },
+                )),
+          ],
         ),
       );
 
