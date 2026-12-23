@@ -29,17 +29,25 @@ class SocialSignIn {
   /// Apple requires Sign in with Apple next to Google on iPhone (guideline 4.8).
   static bool get appleReady => !kIsWeb && Platform.isIOS;
 
+  static Future<void>? _googleReady;
+
   static Future<(String, Map<String, dynamic>)?> google() async {
-    final google = GoogleSignIn(
+    final google = GoogleSignIn.instance;
+    // initialize() may only run once per app start.
+    await (_googleReady ??= google.initialize(
       clientId: Platform.isIOS ? googleIosClientId : null,
       serverClientId: googleServerClientId,
-      scopes: const ['email', 'profile'],
-    );
+    ));
     // Forget the last pick so the account chooser always shows.
     await google.signOut();
-    final account = await google.signIn();
-    if (account == null) return null;
-    final token = (await account.authentication).idToken;
+    final GoogleSignInAccount account;
+    try {
+      account = await google.authenticate(scopeHint: const ['email', 'profile']);
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      rethrow;
+    }
+    final token = account.authentication.idToken;
     if (token == null) throw StateError('Google returned no id token');
     return (
       'api/Authenticator/Google/LoginUser',

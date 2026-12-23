@@ -50,9 +50,9 @@ class FlightLegRow extends StatelessWidget {
                     Expanded(
                         child: Container(
                             height: 1, color: AppColors.appColorSperator)),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(FontAwesomeIcons.plane,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(FontAwesomeIcons.plane.data,
                           size: 12, color: AppColors.appColorPrimary),
                     ),
                     Expanded(

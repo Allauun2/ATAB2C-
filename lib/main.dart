@@ -99,7 +99,7 @@ class MyApp extends StatelessWidget {
                 fontWeight: FontWeight.w600),
           ),
         ),
-        cardTheme: CardTheme(
+        cardTheme: CardThemeData(
           color: AppColors.appColorWhite,
           elevation: 0,
           shape: RoundedRectangleBorder(

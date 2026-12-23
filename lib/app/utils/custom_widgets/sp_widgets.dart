@@ -197,7 +197,7 @@ class SpSupport {
             const SizedBox(height: 18),
             SpButton(
               label: 'support.chat'.tr,
-              icon: FontAwesomeIcons.whatsapp,
+              icon: FontAwesomeIcons.whatsapp.data,
               style: SpButtonStyle.green,
               onPressed: () {
                 Navigator.of(ctx).pop();
@@ -243,7 +243,7 @@ class SpSupportButton extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: const Icon(FontAwesomeIcons.whatsapp, size: 19, color: Sp.green),
+            child: Icon(FontAwesomeIcons.whatsapp.data, size: 19, color: Sp.green),
           ),
         ),
       );

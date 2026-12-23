@@ -9,12 +9,11 @@ workflows:
     integrations:
       app_store_connect: codemagic
     environment:
-      flutter: 3.27.4
-      # Not `latest`: an app built with Xcode 27 must use Apple's scene life cycle
-      # or it crashes on launch (1.9.1 build 4 was rejected for this), and Flutter
-      # 3.27.4 has no scene support. Apple takes Xcode 26 builds until April 2027;
-      # before then, move to Flutter 3.41+ and the scene life cycle.
-      xcode: 26.4
+      flutter: 3.47.9
+      # Xcode 27 apps must use the scene life cycle (Info.plist scene manifest +
+      # AppDelegate), and Apple requires the iOS 27 SDK from April 2027. Pinned,
+      # not `latest`, so a new Xcode never ships untested.
+      xcode: 27.2
       cocoapods: default
       groups:
         # Same group as the ATA app: CERTIFICATE_PRIVATE_KEY pins the team's one
@@ -86,7 +85,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: 3.27.4
+      flutter: 3.47.9
       java: 17
       # Upload keystore, added in Codemagic under Settings -> Code signing
       # identities -> Android keystores under this reference name. Codemagic

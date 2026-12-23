@@ -1,13 +1,13 @@
 buildscript {
-     ext.kotlin_version = '1.9.25'
+     ext.kotlin_version = '2.2.20'
     repositories {
         google()
         mavenCentral()
     }
 
     dependencies {
-        // AGP >= 8.5.1 is required for 16 KB page size support; 8.9.1+ for compileSdk 36.
-        classpath 'com.android.tools.build:gradle:8.9.1'
+        // AGP >= 8.5.1 is required for 16 KB page size support; 8.11.1+ for Flutter 3.47.
+        classpath 'com.android.tools.build:gradle:8.11.1'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
     }
 }
