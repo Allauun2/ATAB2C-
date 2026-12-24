@@ -60,6 +60,12 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
     return left <= 0 ? 0 : (_walletBalance < left ? _walletBalance : left);
   }
 
+  Map<String, double> get _deductions => {
+        if (_promoCode != null)
+          "${'promo.discount'.tr} ($_promoCode)": _discount,
+        if (_walletUse > 0) 'wallet.used'.tr: _walletUse,
+      };
+
   double get _toPay => widget.trip.total - _discount - _walletUse;
 
   @override
@@ -170,6 +176,7 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               ? null
               : FareBar(
                   trip: widget.trip,
+                  deductions: _deductions,
                   buttonLabel:
                       "${'payment.pay'.tr} \$${_money(_toPay)}",
                   onPressed: _confirm,
@@ -193,11 +200,8 @@ class _PaymentMethodScreenState extends State<PaymentMethodScreen> {
               "${seats == 1 ? 'results.passenger'.tr : 'results.passengers'.tr}",
               "\$${_money(widget.trip.fare)}"),
           _row('passenger.taxesAndFees'.tr, "\$${_money(widget.trip.tax)}"),
-          if (_promoCode != null)
-            _row("${'promo.discount'.tr} ($_promoCode)",
-                "-\$${_money(_discount)}"),
-          if (_walletUse > 0)
-            _row('wallet.used'.tr, "-\$${_money(_walletUse)}"),
+          for (final d in _deductions.entries)
+            _row(d.key, "-\$${_money(d.value)}"),
           const Divider(height: 20, color: Sp.line),
           _row('passenger.total'.tr, "\$${_money(_toPay)}", strong: true),
           if (!Money.isUsd)

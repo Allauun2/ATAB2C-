@@ -262,7 +262,7 @@ class HomeTabState extends State<HomeTab> {
   Widget _contentImage(String url) => Image.network(url,
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) =>
-          Container(decoration: const BoxDecoration(gradient: Sp.sky)));
+          Container(decoration: const BoxDecoration(gradient: Sp.hero)));
 
   // FR-HOM: promotional banners, managed in the BackOffice.
   Widget _banners() => Obx(() {
@@ -294,7 +294,7 @@ class HomeTabState extends State<HomeTab> {
             children: [
               b.imageUrl != null
                   ? _contentImage(b.imageUrl!)
-                  : Container(decoration: const BoxDecoration(gradient: Sp.sky)),
+                  : Container(decoration: const BoxDecoration(gradient: Sp.hero)),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -577,13 +577,7 @@ class HomeTabState extends State<HomeTab> {
         children: [
           Container(
             height: 150,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Sp.ink, Color(0xFF1550C8)],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: Sp.hero),
             child: CustomPaint(painter: _HeroPainter(), child: const SizedBox.expand()),
           ),
           Column(

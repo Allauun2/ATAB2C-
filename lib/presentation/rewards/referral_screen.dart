@@ -106,7 +106,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(gradient: Sp.sky, borderRadius: BorderRadius.circular(Sp.rLg)),
+          decoration: BoxDecoration(gradient: Sp.hero, borderRadius: BorderRadius.circular(Sp.rLg)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

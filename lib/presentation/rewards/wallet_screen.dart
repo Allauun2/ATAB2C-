@@ -71,7 +71,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              gradient: Sp.sky,
+                              gradient: Sp.hero,
                               borderRadius: BorderRadius.circular(Sp.rLg),
                             ),
                             child: Column(
