@@ -846,13 +846,20 @@ class FareBar extends StatelessWidget {
     required this.trip,
     required this.buttonLabel,
     required this.onPressed,
+    this.deductions = const {},
     super.key,
   });
   final BookingTrip trip;
+
+  /// Promo discount, wallet credit: label to the USD amount taken off.
+  final Map<String, double> deductions;
   final String buttonLabel;
   final VoidCallback? onPressed;
 
   static String _money(double v) => ResultCard.money(v);
+
+  double get _total =>
+      trip.total - deductions.values.fold(0.0, (a, b) => a + b);
 
   String get _travellers {
     final p = trip.party;
@@ -912,8 +919,10 @@ class FareBar extends StatelessWidget {
             const SizedBox(height: 14),
             row('passenger.fare'.tr, _money(trip.fare)),
             row('passenger.taxesAndFees'.tr, _money(trip.tax)),
+            for (final d in deductions.entries)
+              row(d.key, '-${_money(d.value)}'),
             const Divider(height: 18, color: AppColors.appColorSperator),
-            row('passenger.total'.tr, _money(trip.total), strong: true),
+            row('passenger.total'.tr, _money(_total), strong: true),
           ],
         ),
       ),
@@ -953,7 +962,7 @@ class FareBar extends StatelessWidget {
                         ],
                       ),
                       CommonText(
-                        text: _money(trip.total),
+                        text: _money(_total),
                         fontSize: 20.0,
                         weight: FontWeight.w700,
                         color: AppColors.appColorTextBlack,

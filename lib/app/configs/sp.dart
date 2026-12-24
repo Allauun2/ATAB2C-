@@ -52,7 +52,15 @@ class Sp {
   static const label =
       TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: muted);
 
-  /// Soft daylight ground used by the splash and welcome screens.
+  /// Navy to blue: the home hero and any card with white text on it.
+  static const hero = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [ink, Color(0xFF1550C8)],
+  );
+
+  /// Soft daylight ground used by the splash and welcome screens. Too pale for
+  /// white text: use [hero] there.
   static const sky = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
